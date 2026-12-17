@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Crane Tower — ArcadePulse</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="top-bar">
+      <a href="../../index.html" class="back-btn" id="hub-link">← Hub</a>
+      <h1>🏗️ Crane Tower</h1>
+      <div class="top-actions">
+        <button id="tabletop-btn" class="icon-btn" title="Mobile Split-Screen (180°)">📱</button>
+        <button id="mute-btn" class="icon-btn" title="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <div class="mode-bar">
+      <button class="mode-btn active" data-mode="solo">Solo Endless</button>
+      <button class="mode-btn" data-mode="pvp">2P Same Device</button>
+      <button class="mode-btn" data-mode="bot">Vs Bot</button>
+    </div>
+
+    <!-- Big Popping Coach Banner -->
+    <div id="coach-banner" class="coach-banner" data-tone="info">
+      STACK AS HIGH AS YOU CAN! CROOKED DROPS MAKE THE TOWER SHAKE!
+    </div>
+
+    <!-- Scoreboard -->
+    <div class="scoreboard" id="scoreboard">
+      <div class="score p1">
+        <span id="p1-label">Floors</span>: <strong id="floors-p1">0</strong>
+        <span class="lives" id="lives-p1">❤️❤️❤️</span>
+      </div>
+      <div class="score p2" id="score-p2-box">
+        <span id="p2-label">P2</span>: <strong id="floors-p2">0</strong>
+        <span class="lives" id="lives-p2">❤️❤️❤️</span>
+      </div>
+      <div class="score best-box" id="best-box">
+        Best: <strong id="best-val">0</strong>
+      </div>
+    </div>
+
+    <!-- 2D Construction Site Canvas -->
+    <div class="arena" id="arena">
+      <canvas id="tower-canvas" width="480" height="380"></canvas>
+    </div>
+
+    <!-- Drop Pads (1 big pad in Solo, 2 split pads in PvP/Bot) -->
+    <div class="pads solo-pads" id="pads">
+      <button id="pad-p1" class="drop-pad p1-pad locked">
+        <span class="pad-name" id="pad-p1-name">DROP FLOOR 🏗️</span>
+        <span class="pad-key" id="pad-p1-key">TAP or Press [A / SPACE]</span>
+        <span class="pad-status" id="status-p1">READY</span>
+      </button>
+
+      <button id="pad-p2" class="drop-pad p2-pad locked hidden">
+        <span class="pad-name" id="pad-p2-name">DROP P2 🏗️</span>
+        <span class="pad-key" id="pad-p2-key">TAP or Press [L]</span>
+        <span class="pad-status" id="status-p2">READY</span>
+      </button>
+    </div>
+
+    <button id="start-btn" class="primary-btn">▶ Start Game</button>
+
+    <!-- Solo Global Leaderboard -->
+    <div id="solo-lb-wrap" class="solo-lb-wrap">
+      <div class="player-row">
+        <input type="text" id="player-name" maxlength="14" autocomplete="nickname" placeholder="Enter your name for the leaderboard..." />
+      </div>
+      <section class="leaderboard">
+        <h2 id="lb-heading">🌍 Global Top 10 Tallest Towers</h2>
+        <ol id="lb-list"></ol>
+      </section>
+    </div>
+  </div>
+
+  <script src="../../shared/platform.js"></script>
+  <script src="../../shared/sound.js"></script>
+  <script src="../../shared/fx.js"></script>
+  <script src="../../shared/leaderboard.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
