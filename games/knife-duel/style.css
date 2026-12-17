@@ -1,0 +1,149 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: #0b1120;
+  color: #f8fafc;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.shell {
+  width: 100%;
+  max-width: 520px;
+  background: #131c31;
+  border: 1px solid #1e293b;
+  border-radius: 20px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.top-bar { display: flex; justify-content: space-between; align-items: center; }
+.top-bar h1 { font-size: 19px; }
+
+.back-btn, .icon-btn {
+  background: #1e293b; color: #e2e8f0; border: none; padding: 6px 12px;
+  border-radius: 8px; font-size: 13px; text-decoration: none; cursor: pointer;
+}
+
+.mode-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.mode-btn {
+  padding: 8px 6px; border-radius: 10px; border: 1px solid #334155;
+  background: #0f172a; color: #94a3b8; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.mode-btn.active { background: #10b981; color: #022c22; border-color: #10b981; }
+
+/* Big Popping Coach Banner */
+.coach-banner {
+  background: rgba(56, 189, 248, 0.14);
+  border: 2px solid #38bdf8;
+  color: #e0f2fe;
+  border-radius: 12px;
+  padding: 10px 14px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+}
+.coach-banner[data-tone="go"] {
+  background: rgba(250, 204, 21, 0.18);
+  border-color: #facc15;
+  color: #fef08a;
+}
+.coach-banner[data-tone="win"] {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: #10b981;
+  color: #6ee7b7;
+}
+.coach-banner[data-tone="lose"] {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: #ef4444;
+  color: #fecaca;
+}
+
+.scoreboard {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 14px; font-weight: 900; padding: 0 4px;
+}
+.score.p1 { color: #38bdf8; }
+.score.p2 { color: #fb7185; text-align: right; }
+.wins-tag { display: block; font-size: 11px; color: #94a3b8; font-weight: 700; }
+
+/* Canvas Arena */
+.arena {
+  background: radial-gradient(circle at center, #17253f 0%, #0b1120 75%);
+  border: 2px solid #1e293b;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#wheel-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Split Throw Pads */
+.pads { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.throw-pad {
+  height: 118px;
+  border-radius: 16px;
+  border: 2px solid transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.05s ease, filter 0.08s ease, opacity 0.15s ease;
+}
+
+.throw-pad:active, .throw-pad.hit { transform: scale(0.94); filter: brightness(1.25); }
+.throw-pad.locked { opacity: 0.45; cursor: not-allowed; }
+.throw-pad.stunned {
+  opacity: 0.55;
+  filter: grayscale(0.7);
+  border-color: #ef4444 !important;
+}
+
+.p1-pad {
+  background: linear-gradient(160deg, #0369a1, #0c4a6e);
+  border-color: #38bdf8;
+  color: #e0f2fe;
+}
+.p2-pad {
+  background: linear-gradient(160deg, #be123c, #881337);
+  border-color: #fb7185;
+  color: #ffe4e6;
+}
+.p2-pad.bot-locked { opacity: 0.65; cursor: default; pointer-events: none; }
+
+.pad-name { font-size: 17px; font-weight: 900; }
+.pad-key  { font-size: 12px; opacity: 0.9; font-weight: 600; }
+.pad-status {
+  font-size: 10px; font-weight: 900; letter-spacing: 0.6px;
+  background: rgba(15, 23, 42, 0.65); padding: 2px 10px; border-radius: 999px;
+}
+
+.primary-btn {
+  padding: 13px; border: none; border-radius: 12px; background: #10b981;
+  color: #022c22; font-size: 15px; font-weight: 900; cursor: pointer;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.35);
+}
+.primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }

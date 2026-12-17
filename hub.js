@@ -7,7 +7,7 @@ const GAMES = [
   { id: "traffic-racer",     title: "Highway Coin Racer",  icon: "🏎️", cat: "solo", live: false, url: "#", desc: "Dodge traffic, grab coins, and unlock upgraded supercars." },
   { id: "tower-stack",       title: "Crane Tower PvP",     icon: "🏗️", cat: "pvp",  live: false, url: "#", desc: "Drop swinging apartments cleanly to out-stack your rival." },
   { id: "mini-football",     title: "First-to-3 Football", icon: "⚽", cat: "pvp",  live: false, url: "#", desc: "Fast 2-player shootouts—strike when the ball enters your half." },
-  { id: "knife-duel",        title: "Knife Spin Duel",     icon: "🔪", cat: "pvp",  live: false, url: "#", desc: "Timed rounds on a spinning wooden target. Best of 3 wins." },
+  { id: "knife-duel", title: "Knife Spin Duel", icon: "🔪", cat: "pvp", live: true, url: "games/knife-duel/index.html", desc: "Time your throws at the spinning wheel—first to stick 6 knives wins!" },
   { id: "tug-of-war", title: "Tap Tug-of-War", icon: "🪢", cat: "pvp", live: true, url: "games/tug-of-war/index.html", desc: "Split-screen rapid tapping chaos for two players on one device." }
 ];
 
