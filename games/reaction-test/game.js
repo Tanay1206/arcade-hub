@@ -4,12 +4,20 @@ const padSub = document.getElementById("pad-sub");
 const roastBox = document.getElementById("roast-box");
 const nameInput = document.getElementById("player-name");
 const lbList = document.getElementById("lb-list");
+const lbHeading = document.getElementById("lb-heading");
 const muteBtn = document.getElementById("mute-btn");
 
+const GAME_ID = "reaction-test";
 const LB_KEY = "arcadepulse_reaction_lb";
 let phase = "idle"; // idle | wait | go | result
 let waitTimer = null;
 let greenTime = 0;
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
 
 function getRoast(ms) {
   if (ms < 100) return "🤖 Impossible! That was 100% a fluke or you're a literal robot.";
@@ -20,21 +28,40 @@ function getRoast(ms) {
   return "🦥 Wake up! A snail could have beaten that score.";
 }
 
-function renderLeaderboard() {
-  const scores = GamePlatform.storage.get(LB_KEY, []);
-  lbList.innerHTML = scores.length
-    ? scores.map((s, i) => `<li><span>#${i + 1} ${s.name}</span><span class="ms-tag">${s.ms} ms</span></li>`).join("")
+function renderScoreList(rows) {
+  lbList.innerHTML = rows.length
+    ? rows
+        .map((s, i) => `<li><span>#${i + 1} ${escapeHtml(s.player_name || s.name)}</span><span class="ms-tag">${s.score ?? s.ms} ms</span></li>`)
+        .join("")
     : `<li><span>No scores yet — be the first!</span></li>`;
 }
 
-function saveScore(ms) {
+async function loadLeaderboard() {
+  lbList.innerHTML = `<li><span>Loading leaderboard...</span></li>`;
+  const globalRows = await window.GlobalLeaderboard?.getTop(GAME_ID, { ascending: true, limit: 10 });
+
+  if (globalRows) {
+    lbHeading.textContent = "🌍 Global Top 10 Reflexes";
+    renderScoreList(globalRows);
+  } else {
+    lbHeading.textContent = "🏆 Top 10 Reflexes (Local)";
+    renderScoreList(GamePlatform.storage.get(LB_KEY, []));
+  }
+}
+
+async function saveScore(ms) {
   const name = (nameInput.value.trim() || "Anonymous").slice(0, 14);
   GamePlatform.storage.set("arcadepulse_player", name);
-  const scores = GamePlatform.storage.get(LB_KEY, []);
-  scores.push({ name, ms });
-  scores.sort((a, b) => a.ms - b.ms);
-  GamePlatform.storage.set(LB_KEY, scores.slice(0, 10));
-  renderLeaderboard();
+
+  // Always save locally as backup
+  const localScores = GamePlatform.storage.get(LB_KEY, []);
+  localScores.push({ name, ms });
+  localScores.sort((a, b) => a.ms - b.ms);
+  GamePlatform.storage.set(LB_KEY, localScores.slice(0, 10));
+
+  // Push to Supabase Global Leaderboard
+  await window.GlobalLeaderboard?.submit(GAME_ID, name, ms);
+  await loadLeaderboard();
 }
 
 function startHold(e) {
@@ -98,5 +125,5 @@ GamePlatform.init().then((provider) => {
   if (provider !== "web") document.getElementById("hub-link").style.display = "none";
   nameInput.value = GamePlatform.storage.get("arcadepulse_player", "");
   muteBtn.textContent = GameSound.isMuted() ? "🔇" : "🔊";
-  renderLeaderboard();
+  loadLeaderboard();
 });

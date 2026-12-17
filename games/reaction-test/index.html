@@ -21,17 +21,18 @@
     </div>
 
     <div class="player-row">
-      <input type="text" id="player-name" maxlength="14" placeholder="Your name for leaderboard..." />
+      <input type="text" id="player-name" maxlength="14" placeholder="Your name for global leaderboard..." />
     </div>
 
     <section class="leaderboard">
-      <h2>🏆 Top 10 Reflexes (Local — Ready for Global DB)</h2>
+      <h2 id="lb-heading">🌍 Global Top 10 Reflexes</h2>
       <ol id="lb-list"></ol>
     </section>
   </div>
 
   <script src="../../shared/platform.js"></script>
   <script src="../../shared/sound.js"></script>
+  <script src="../../shared/leaderboard.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
