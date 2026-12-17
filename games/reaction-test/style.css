@@ -1,37 +1,152 @@
-* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-body {
-  background: #0b1120; color: #f8fafc; min-height: 100vh;
-  display: flex; justify-content: center; padding: 16px;
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
-.shell { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 14px; }
+
+body {
+  background: #0b1120;
+  color: #f8fafc;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+}
+
+.shell {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .top-bar { display: flex; justify-content: space-between; align-items: center; }
 .top-bar h1 { font-size: 19px; }
+
 .back-btn, .icon-btn {
   background: #1e293b; color: #e2e8f0; border: none; padding: 6px 12px;
   border-radius: 8px; font-size: 13px; text-decoration: none; cursor: pointer;
 }
 
-.pad {
-  height: 270px; border-radius: 20px; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; text-align: center; padding: 20px;
-  user-select: none; touch-action: none; cursor: pointer; transition: background 0.12s;
+/* Big Popping Coach / Instruction Banner */
+.coach-banner {
+  background: rgba(56, 189, 248, 0.14);
+  border: 2px solid #38bdf8;
+  color: #e0f2fe;
+  border-radius: 12px;
+  padding: 11px 14px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  line-height: 1.3;
 }
-.pad.idle   { background: #1e293b; border: 2px solid #334155; }
-.pad.wait   { background: #dc2626; }
-.pad.go     { background: #10b981; color: #022c22; }
-.pad.early  { background: #d97706; }
-.pad.result { background: #131c31; border: 2px solid #38bdf8; }
+.coach-banner[data-tone="warn"] {
+  background: rgba(250, 204, 21, 0.18);
+  border-color: #facc15;
+  color: #fef08a;
+}
+.coach-banner[data-tone="go"] {
+  background: rgba(16, 185, 129, 0.28);
+  border-color: #34d399;
+  color: #a7f3d0;
+}
+.coach-banner[data-tone="win"] {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: #10b981;
+  color: #6ee7b7;
+}
+.coach-banner[data-tone="lose"] {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: #ef4444;
+  color: #fecaca;
+}
 
-.pad-title { font-size: 32px; font-weight: 900; letter-spacing: 0.5px; }
-.pad-sub { font-size: 14px; opacity: 0.9; margin-top: 8px; }
-.roast-box {
-  margin-top: 14px; background: rgba(15, 23, 42, 0.85); color: #fde047;
-  padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700;
+/* Reaction Pad */
+.pad {
+  min-height: 240px;
+  border-radius: 20px;
+  border: 3px solid #334155;
+  background: #131c31;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px 18px;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+  transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 }
+
+.pad.idle {
+  border-color: #38bdf8;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.16);
+}
+
+.pad.wait {
+  background: linear-gradient(160deg, #7f1d1d, #450a0a);
+  border-color: #ef4444;
+  transform: scale(0.98);
+  box-shadow: 0 0 28px rgba(239, 68, 68, 0.42);
+  animation: waitPulse 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes waitPulse {
+  from { box-shadow: 0 0 18px rgba(239, 68, 68, 0.35); }
+  to   { box-shadow: 0 0 34px rgba(239, 68, 68, 0.72); }
+}
+
+.pad.go {
+  background: linear-gradient(160deg, #059669, #047857);
+  border-color: #6ee7b7;
+  transform: scale(1.02);
+  box-shadow: 0 0 42px rgba(16, 185, 129, 0.85);
+}
+
+.pad.early {
+  background: linear-gradient(160deg, #991b1b, #450a0a);
+  border-color: #f87171;
+}
+
+.pad.result {
+  background: #131c31;
+  border-color: #38bdf8;
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.25);
+}
+
+.pad-title {
+  font-size: clamp(32px, 9vw, 44px);
+  font-weight: 900;
+  letter-spacing: 0.6px;
+}
+
+.pad-sub {
+  font-size: 14px;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.roast-box {
+  margin-top: 6px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid #334155;
+  color: #fde047;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
 .hidden { display: none; }
 
 .player-row input {
-  width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #334155;
+  width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #334155;
   background: #131c31; color: #f8fafc; font-size: 14px;
 }
 
