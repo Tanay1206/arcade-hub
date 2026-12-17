@@ -324,6 +324,10 @@ muteBtn.addEventListener("click", () => {
   muteBtn.textContent = m ? "🔇" : "🔊";
 });
 
+nameInput.addEventListener("input", () => {
+  GamePlatform.storage.set("arcadepulse_player", nameInput.value.trim().slice(0, 14));
+});
+
 GamePlatform.init().then((provider) => {
   if (provider !== "web") document.getElementById("hub-link").style.display = "none";
   nameInput.value = GamePlatform.storage.get("arcadepulse_player", "");

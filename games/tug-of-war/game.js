@@ -155,7 +155,7 @@ function finishRound(winner) {
   stopBot();
   setPadsLocked(true);
   scores[winner]++;
-  startBtn.textContent = "▶ Play Rematch (3-2-1)";
+  startBtn.textContent = "▶ Play Rematch";
 
   if (winner === "p1") {
     pullerP1.classList.add("winner");
@@ -222,7 +222,7 @@ modeBtns.forEach((btn) => {
     pullerP2.classList.remove("winner", "loser");
     setPadsLocked(true);
     startBtn.disabled = false;
-    startBtn.textContent = "▶ Start Match (3-2-1)";
+    startBtn.textContent = "▶ Start Match";
     applyModeUI();
     updateVisuals();
     GameFX.popBanner(coachBanner, 'PRESS "START MATCH" TO BEGIN!', "info");
@@ -235,6 +235,13 @@ muteBtn.addEventListener("click", () => {
   const m = GameSound.toggleMute();
   muteBtn.dataset.muted = String(m);
   muteBtn.textContent = m ? "🔇" : "🔊";
+});
+
+const tabletopBtn = document.getElementById("tabletop-btn");
+tabletopBtn.addEventListener("click", () => {
+  const on = document.body.classList.toggle("tabletop");
+  tabletopBtn.classList.toggle("active", on);
+  GameSound.click();
 });
 
 GamePlatform.init().then((provider) => {

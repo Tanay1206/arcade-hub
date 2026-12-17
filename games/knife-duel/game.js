@@ -26,7 +26,7 @@ const MIN_ANGLE_GAP = 0.27; // Minimum radians between stuck knives
 let mode = "pvp"; // pvp | bot-easy | bot-pro
 let phase = "idle"; // idle | countdown | playing | over
 let wheelAngle = 0;
-let wheelSpeed = 0.032;
+let wheelSpeed = 0.018;
 let speedChangeTimer = 0;
 
 let stuckKnives = []; // { angle, player }
@@ -130,7 +130,7 @@ function handleImpact(knife) {
 
     // Increase wheel challenge slightly on each stick
     const dir = wheelSpeed >= 0 ? 1 : -1;
-    wheelSpeed = dir * Math.min(0.068, Math.abs(wheelSpeed) + 0.003);
+    wheelSpeed = dir * Math.min(0.026, Math.abs(wheelSpeed) + 0.0012);
     updateHUD();
 
     if (hits[knife.player] >= TARGET_WINS) {
@@ -144,7 +144,7 @@ function finishMatch(winner) {
   setPadsLocked(true);
   wins[winner]++;
   updateHUD();
-  startBtn.textContent = "▶ Play Rematch (3-2-1)";
+  startBtn.textContent = "▶ Play Rematch";
 
   if (winner === "p1") {
     GameFX.popBanner(coachBanner, "🏆 PLAYER 1 WINS THE KNIFE DUEL!", "win");
@@ -179,8 +179,8 @@ async function startMatch() {
   flyingKnives = [];
   hits = { p1: 0, p2: 0 };
   stunUntil = { p1: 0, p2: 0 };
-  wheelSpeed = 0.032;
-  speedChangeTimer = performance.now() + 3000;
+  wheelSpeed = 0.011;
+  speedChangeTimer = performance.now() + 6000;
   phase = "countdown";
   setPadsLocked(true);
   startBtn.disabled = true;
@@ -238,7 +238,7 @@ function loop(now) {
     wheelAngle = normalizeAngle(wheelAngle + wheelSpeed);
     if (now > speedChangeTimer && stuckKnives.length >= 3) {
       wheelSpeed = -wheelSpeed;
-      speedChangeTimer = now + 2400 + Math.random() * 2000;
+      speedChangeTimer = now + 5000 + Math.random() * 3000;
     }
 
     // Bot AI throwing logic
@@ -247,7 +247,7 @@ function loop(now) {
       const isSafe = !stuckKnives.some((sk) => angleDiff(sk.angle, localRight) < MIN_ANGLE_GAP + 0.08);
       if (isSafe || Math.random() < (mode === "bot-pro" ? 0.04 : 0.14)) {
         throwKnife("p2", true);
-        botNextThrow = now + (mode === "bot-pro" ? 540 : 950) + Math.random() * 320;
+        botNextThrow = now + (mode === "bot-pro" ? 1150 : 1750) + Math.random() * 450;
       } else {
         botNextThrow = now + 90;
       }
@@ -375,7 +375,7 @@ modeBtns.forEach((btn) => {
     phase = "idle";
     setPadsLocked(true);
     startBtn.disabled = false;
-    startBtn.textContent = "▶ Start Match (3-2-1)";
+    startBtn.textContent = "▶ Start Match";
     applyModeUI();
     updateHUD();
     GameFX.popBanner(coachBanner, 'PRESS "START MATCH" — FIRST TO STICK 6 KNIVES WINS!', "info");
@@ -388,6 +388,13 @@ muteBtn.addEventListener("click", () => {
   const m = GameSound.toggleMute();
   muteBtn.dataset.muted = String(m);
   muteBtn.textContent = m ? "🔇" : "🔊";
+});
+
+const tabletopBtn = document.getElementById("tabletop-btn");
+tabletopBtn.addEventListener("click", () => {
+  const on = document.body.classList.toggle("tabletop");
+  tabletopBtn.classList.toggle("active", on);
+  GameSound.click();
 });
 
 GamePlatform.init().then((provider) => {

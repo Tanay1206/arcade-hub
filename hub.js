@@ -4,7 +4,7 @@ const GAMES = [
   { id: "chess",             title: "Custom Chess + Chat", icon: "♟️", cat: "pvp",  live: false, url: "#", desc: "Custom boards & pieces, live move notation, bot AI, and 2-player matches." },
   { id: "gomoku",            title: "Gomoku 5-in-a-Row",   icon: "⚫", cat: "pvp",  live: false, url: "#", desc: "Classic 15×15 strategy board battle against AI or a friend." },
   { id: "2048",              title: "2048 Neon Merge",     icon: "🔢", cat: "solo", live: true,  url: "games/2048/index.html",              desc: "Slide and merge doubling tiles to reach 2048 and beyond." },
-  { id: "traffic-racer",     title: "Highway Coin Racer",  icon: "🏎️", cat: "solo", live: false, url: "#", desc: "Dodge traffic, grab coins, and unlock upgraded supercars." },
+  { id: "highway-racer", title: "Highway Coin Racer", icon: "🏎️", cat: "solo", live: true, url: "games/highway-racer/index.html", desc: "Dodge traffic, grab coins, and unlock upgraded supercars." },
   { id: "tower-stack",       title: "Crane Tower PvP",     icon: "🏗️", cat: "pvp",  live: false, url: "#", desc: "Drop swinging apartments cleanly to out-stack your rival." },
   { id: "mini-football",     title: "First-to-3 Football", icon: "⚽", cat: "pvp",  live: false, url: "#", desc: "Fast 2-player shootouts—strike when the ball enters your half." },
   { id: "knife-duel", title: "Knife Spin Duel", icon: "🔪", cat: "pvp", live: true, url: "games/knife-duel/index.html", desc: "Time your throws at the spinning wheel—first to stick 6 knives wins!" },

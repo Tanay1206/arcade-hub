@@ -158,7 +158,7 @@ function placeMark(idx, player, fxX = null, fxY = null) {
       GameSound.fail();
     }
 
-    actionBtn.textContent = mode === "pvp" ? "▶ Play Rematch (3-2-1)" : "↻ Play Again";
+    actionBtn.textContent = mode === "pvp" ? "▶ Play Rematch" : "↻ Play Again";
     return true;
   }
 
@@ -263,7 +263,7 @@ modeBtns.forEach((btn) => {
 
     if (mode === "pvp") {
       phase = "idle";
-      actionBtn.textContent = "▶ Start 2P Match (3-2-1)";
+      actionBtn.textContent = "▶ Start 2P Match";
       render();
       updateCoachPrompt();
     } else {
