@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reaction Roast Test — ArcadePulse</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="top-bar">
+      <a href="../../index.html" class="back-btn" id="hub-link">← Hub</a>
+      <h1>⚡ Reaction Roast</h1>
+      <button id="mute-btn" class="icon-btn">🔊</button>
+    </header>
+
+    <div id="pad" class="pad idle">
+      <div id="pad-title" class="pad-title">PRESS &amp; HOLD</div>
+      <div id="pad-sub" class="pad-sub">Hold until the screen turns GREEN, then release!</div>
+      <div id="roast-box" class="roast-box hidden"></div>
+    </div>
+
+    <div class="player-row">
+      <input type="text" id="player-name" maxlength="14" placeholder="Your name for leaderboard..." />
+    </div>
+
+    <section class="leaderboard">
+      <h2>🏆 Top 10 Reflexes (Local — Ready for Global DB)</h2>
+      <ol id="lb-list"></ol>
+    </section>
+  </div>
+
+  <script src="../../shared/platform.js"></script>
+  <script src="../../shared/sound.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

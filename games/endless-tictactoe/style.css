@@ -1,0 +1,46 @@
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+body {
+  background: #0b1120; color: #f8fafc; min-height: 100vh;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.game-shell {
+  width: 100%; max-width: 400px; background: #131c31; border: 1px solid #1e293b;
+  border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 14px; text-align: center;
+}
+.top-bar { display: flex; justify-content: space-between; align-items: center; }
+.top-bar h1 { font-size: 18px; }
+.back-btn, .icon-btn {
+  background: #1e293b; color: #e2e8f0; border: none; padding: 6px 11px;
+  border-radius: 8px; font-size: 13px; text-decoration: none; cursor: pointer;
+}
+.mode-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mode-btn {
+  padding: 8px; border-radius: 10px; border: 1px solid #334155; background: #0f172a;
+  color: #94a3b8; font-weight: 700; cursor: pointer;
+}
+.mode-btn.active { background: #10b981; color: #022c22; border-color: #10b981; }
+
+.scoreboard { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+.score.x { color: #38bdf8; }
+.score.o { color: #fb7185; }
+.status { background: #1e293b; padding: 5px 12px; border-radius: 999px; font-size: 13px; }
+
+.board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; aspect-ratio: 1; }
+.cell {
+  background: #0f172a; border: 2px solid #1e293b; border-radius: 14px;
+  font-size: 46px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; user-select: none; transition: transform 0.12s, border-color 0.15s;
+}
+.cell:hover:not(.taken) { border-color: #334155; transform: scale(1.03); }
+.cell.x { color: #38bdf8; }
+.cell.o { color: #fb7185; }
+.cell.fading { opacity: 0.42; border-style: dashed; animation: pulse 1s infinite; }
+.cell.win { background: rgba(16, 185, 129, 0.2); border-color: #10b981; }
+
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.92); } }
+
+.rule-tip { font-size: 12px; color: #94a3b8; }
+.primary-btn {
+  padding: 11px; border: none; border-radius: 10px; background: #10b981;
+  color: #022c22; font-size: 14px; font-weight: 800; cursor: pointer;
+}

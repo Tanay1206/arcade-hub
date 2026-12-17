@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Endless Tic-Tac-Toe — ArcadePulse</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="top-bar">
+      <a href="../../index.html" class="back-btn" id="hub-link">← Hub</a>
+      <h1>Endless Tic-Tac-Toe</h1>
+      <button id="mute-btn" class="icon-btn" title="Toggle Sound">🔊</button>
+    </header>
+
+    <div class="mode-bar">
+      <button class="mode-btn active" data-mode="bot">Vs Smart Bot</button>
+      <button class="mode-btn" data-mode="pvp">2P Same Device</button>
+    </div>
+
+    <div class="scoreboard">
+      <div class="score x">X: <span id="score-x">0</span></div>
+      <div class="status" id="status">X's Turn</div>
+      <div class="score o">O: <span id="score-o">0</span></div>
+    </div>
+
+    <div id="board" class="board"></div>
+
+    <p class="rule-tip">Rule: Max 3 marks each. Placing a 4th erases your pulsing oldest mark!</p>
+    <button id="restart-btn" class="primary-btn">New Round</button>
+  </div>
+
+  <script src="../../shared/platform.js"></script>
+  <script src="../../shared/sound.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
