@@ -21,45 +21,90 @@
       <button class="mode-btn" data-mode="bot-pro">Vs Bot (Pro)</button>
     </div>
 
+    <!-- Big Popping Instruction / Coach Banner -->
+    <div id="coach-banner" class="coach-banner" data-tone="info">
+      PRESS "START MATCH" TO BEGIN!
+    </div>
+
     <div class="scoreboard">
       <div class="score p1">P1 (Blue): <span id="score-p1">0</span></div>
-      <div class="round-pill" id="status">Tap to Start!</div>
       <div class="score p2"><span id="p2-label">P2 (Pink)</span>: <span id="score-p2">0</span></div>
     </div>
 
-    <!-- Tug-of-War Rope Arena -->
+    <!-- Tug-of-War Arena with Animated Cartoon Pullers -->
     <div class="arena" id="arena">
       <div class="win-zone left">P1 WIN</div>
       <div class="center-line"></div>
       <div class="win-zone right">P2 WIN</div>
 
-      <div class="rope-track">
-        <div class="rope" id="rope">
+      <div class="tug-rig" id="tug-rig">
+        <!-- Cartoon Puller 1 (Blue, facing right, leaning left to pull) -->
+        <div class="puller p1-puller" id="puller-p1">
+          <svg viewBox="0 0 64 72" width="58" height="66">
+            <!-- Headband tails -->
+            <path d="M16,18 L6,14 M16,20 L7,22" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+            <!-- Head -->
+            <circle cx="28" cy="20" r="11" fill="#fde68a" stroke="#0f172a" stroke-width="2.5"/>
+            <!-- Headband -->
+            <path d="M17,17 Q28,13 39,17" fill="none" stroke="#0284c7" stroke-width="4" stroke-linecap="round"/>
+            <!-- Determined Eyes & Mouth -->
+            <circle cx="32" cy="20" r="2" fill="#0f172a"/>
+            <path d="M29,15 L36,17" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+            <path d="M30,25 Q33,23 36,26" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+            <!-- Body leaning back -->
+            <path d="M28,31 L22,50" stroke="#0284c7" stroke-width="9" stroke-linecap="round"/>
+            <!-- Legs braced -->
+            <path d="M22,50 L13,67 M22,50 L31,67" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
+            <!-- Arms gripping rope -->
+            <path d="M26,36 L44,41 L54,40" fill="none" stroke="#38bdf8" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="54" cy="40" r="4" fill="#fde68a" stroke="#0f172a" stroke-width="2"/>
+          </svg>
+        </div>
+
+        <!-- Rope & Center Knot -->
+        <div class="rope">
           <div class="knot" id="knot">⚡</div>
+        </div>
+
+        <!-- Cartoon Puller 2 (Pink, mirrored to pull right) -->
+        <div class="puller p2-puller" id="puller-p2">
+          <svg viewBox="0 0 64 72" width="58" height="66">
+            <path d="M16,18 L6,14 M16,20 L7,22" stroke="#fb7185" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="28" cy="20" r="11" fill="#fed7aa" stroke="#0f172a" stroke-width="2.5"/>
+            <path d="M17,17 Q28,13 39,17" fill="none" stroke="#e11d48" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="32" cy="20" r="2" fill="#0f172a"/>
+            <path d="M29,15 L36,17" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+            <path d="M30,25 Q33,23 36,26" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+            <path d="M28,31 L22,50" stroke="#e11d48" stroke-width="9" stroke-linecap="round"/>
+            <path d="M22,50 L13,67 M22,50 L31,67" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
+            <path d="M26,36 L44,41 L54,40" fill="none" stroke="#fb7185" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="54" cy="40" r="4" fill="#fed7aa" stroke="#0f172a" stroke-width="2"/>
+          </svg>
         </div>
       </div>
     </div>
 
     <!-- Split Tap Pads -->
     <div class="pads">
-      <button id="pad-p1" class="tap-pad p1-pad">
+      <button id="pad-p1" class="tap-pad p1-pad locked">
         <span class="pad-name">PLAYER 1</span>
         <span class="pad-key">TAP or Press [A]</span>
         <span class="cps" id="cps-p1">0 taps</span>
       </button>
 
-      <button id="pad-p2" class="tap-pad p2-pad">
+      <button id="pad-p2" class="tap-pad p2-pad locked">
         <span class="pad-name" id="pad-p2-name">PLAYER 2</span>
         <span class="pad-key" id="pad-p2-key">TAP or Press [L]</span>
         <span class="cps" id="cps-p2">0 taps</span>
       </button>
     </div>
 
-    <button id="restart-btn" class="primary-btn">Reset Round</button>
+    <button id="start-btn" class="primary-btn">▶ Start Match (3-2-1)</button>
   </div>
 
   <script src="../../shared/platform.js"></script>
   <script src="../../shared/sound.js"></script>
+  <script src="../../shared/fx.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

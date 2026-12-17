@@ -1,0 +1,202 @@
+window.GameFX = (() => {
+  // Inject shared animation keyframes once
+  if (!document.getElementById("arcadepulse-fx-styles")) {
+    const style = document.createElement("style");
+    style.id = "arcadepulse-fx-styles";
+    style.textContent = `
+      @keyframes apShake {
+        0%, 100% { transform: translate(0, 0); }
+        25% { transform: translate(-4px, 2px); }
+        50% { transform: translate(4px, -2px); }
+        75% { transform: translate(-2px, -2px); }
+      }
+      @keyframes apCountPop {
+        0% { transform: scale(0.35); opacity: 0; }
+        45% { transform: scale(1.22); opacity: 1; }
+        100% { transform: scale(1); opacity: 1; }
+      }
+      @keyframes apFloatUp {
+        0% { transform: translate(-50%, 0) scale(0.85); opacity: 1; }
+        100% { transform: translate(-50%, -44px) scale(1.15); opacity: 0; }
+      }
+      @keyframes apBannerPop {
+        0% { transform: scale(1); }
+        40% { transform: scale(1.07); filter: brightness(1.25); }
+        100% { transform: scale(1); filter: brightness(1); }
+      }
+      .ap-shake { animation: apShake 0.18s ease; }
+      .ap-banner-pop { animation: apBannerPop 0.36s cubic-bezier(0.2, 0.9, 0.3, 1); }
+
+      .ap-countdown-overlay {
+        position: fixed; inset: 0; z-index: 9999;
+        background: rgba(11, 17, 32, 0.78); backdrop-filter: blur(4px);
+        display: flex; align-items: center; justify-content: center;
+        pointer-events: all; user-select: none;
+      }
+      .ap-countdown-num {
+        font-size: clamp(76px, 18vw, 130px); font-weight: 900;
+        color: #34d399; text-shadow: 0 0 36px rgba(16, 185, 129, 0.85);
+        animation: apCountPop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+      }
+      .ap-countdown-num.go {
+        color: #facc15; text-shadow: 0 0 42px rgba(250, 204, 21, 0.9);
+      }
+      .ap-float-text {
+        position: fixed; z-index: 9998; pointer-events: none;
+        font-weight: 900; font-size: 18px; letter-spacing: 0.5px;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+        animation: apFloatUp 0.65s ease-out forwards;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function shake(el) {
+    if (!el) return;
+    el.classList.remove("ap-shake");
+    void el.offsetWidth;
+    el.classList.add("ap-shake");
+  }
+
+  function popBanner(el, text, tone = "info") {
+    if (!el) return;
+    if (text !== undefined) el.textContent = text;
+    el.dataset.tone = tone;
+    el.classList.remove("ap-banner-pop");
+    void el.offsetWidth;
+    el.classList.add("ap-banner-pop");
+  }
+
+  function floatText(x, y, text, color = "#34d399") {
+    const node = document.createElement("div");
+    node.className = "ap-float-text";
+    node.textContent = text;
+    node.style.left = `${x}px`;
+    node.style.top = `${y}px`;
+    node.style.color = color;
+    document.body.appendChild(node);
+    setTimeout(() => node.remove(), 660);
+  }
+
+  function sparks(x, y, color = "#38bdf8", count = 8) {
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement("div");
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const dist = 24 + Math.random() * 28;
+      const size = 5 + Math.random() * 4;
+
+      Object.assign(p.style, {
+        position: "fixed",
+        left: `${x}px`,
+        top: `${y}px`,
+        width: `${size}px`,
+        height: `${size}px`,
+        borderRadius: "50%",
+        background: color,
+        boxShadow: `0 0 8px ${color}`,
+        pointerEvents: "none",
+        zIndex: "9997"
+      });
+      document.body.appendChild(p);
+
+      const anim = p.animate(
+        [
+          { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
+          { transform: `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px) scale(0.2)`, opacity: 0 }
+        ],
+        { duration: 320 + Math.random() * 120, easing: "ease-out" }
+      );
+      anim.onfinish = () => p.remove();
+    }
+  }
+
+  function confetti(durationMs = 2200) {
+    const canvas = document.createElement("canvas");
+    Object.assign(canvas.style, {
+      position: "fixed",
+      inset: "0",
+      width: "100vw",
+      height: "100vh",
+      pointerEvents: "none",
+      zIndex: "9996"
+    });
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    document.body.appendChild(canvas);
+
+    const ctx = canvas.getContext("2d");
+    const colors = ["#10b981", "#38bdf8", "#fb7185", "#facc15", "#c084fc", "#f97316"];
+    const pieces = Array.from({ length: 110 }, () => ({
+      x: canvas.width * (0.2 + Math.random() * 0.6),
+      y: canvas.height * 0.35,
+      vx: (Math.random() - 0.5) * 14,
+      vy: -6 - Math.random() * 11,
+      w: 6 + Math.random() * 6,
+      h: 4 + Math.random() * 4,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.25,
+      color: colors[Math.floor(Math.random() * colors.length)]
+    }));
+
+    const start = performance.now();
+    function frame(now) {
+      const elapsed = now - start;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      pieces.forEach((p) => {
+        p.vy += 0.34;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.max(0, 1 - elapsed / durationMs);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      });
+
+      if (elapsed < durationMs) requestAnimationFrame(frame);
+      else canvas.remove();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function countdown(onGo) {
+    const overlay = document.createElement("div");
+    overlay.className = "ap-countdown-overlay";
+    const num = document.createElement("div");
+    num.className = "ap-countdown-num";
+    overlay.appendChild(num);
+    document.body.appendChild(overlay);
+
+    const steps = ["3", "2", "1", "GO!"];
+    let idx = 0;
+
+    function tick() {
+      const label = steps[idx];
+      num.textContent = label;
+      num.className = `ap-countdown-num${label === "GO!" ? " go" : ""}`;
+      // Restart pop animation
+      num.style.animation = "none";
+      void num.offsetWidth;
+      num.style.animation = "";
+
+      if (label === "GO!") {
+        window.GameSound?.whistle();
+        setTimeout(() => {
+          overlay.remove();
+          onGo?.();
+        }, 420);
+      } else {
+        window.GameSound?.countdown();
+        idx++;
+        setTimeout(tick, 680);
+      }
+    }
+    tick();
+  }
+
+  return { shake, popBanner, floatText, sparks, confetti, countdown };
+})();

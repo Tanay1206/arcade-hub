@@ -1,4 +1,7 @@
-const gridEl = document.getElementById("grid");
+const gridBg = document.getElementById("grid-bg");
+const tileLayer = document.getElementById("tile-layer");
+const boardWrap = document.getElementById("board-wrap");
+const coachBanner = document.getElementById("coach-banner");
 const scoreEl = document.getElementById("score");
 const bestEl = document.getElementById("best");
 const overlay = document.getElementById("overlay");
@@ -16,9 +19,18 @@ const GAME_ID = "2048";
 const BEST_KEY = "arcadepulse_2048_best";
 const LB_KEY = "arcadepulse_2048_lb";
 
-let board = [];
+// Build static 4x4 background slots once
+for (let i = 0; i < 16; i++) {
+  const slot = document.createElement("div");
+  slot.className = "bg-slot";
+  gridBg.appendChild(slot);
+}
+
+let grid = []; // 4x4 of tile objects { id, val, r, c, el } or null
+let nextId = 1;
 let score = 0;
 let best = GamePlatform.storage.get(BEST_KEY, 0);
+let highestTile = 0;
 let won2048 = false;
 let gameOver = false;
 let started = false;
@@ -65,34 +77,36 @@ async function submitFinalScore() {
   await loadLeaderboard();
 }
 
+function updateTileVisual(tile) {
+  tile.el.textContent = tile.val;
+  tile.el.className = `tile-node ${tile.val <= 2048 ? `t-${tile.val}` : "t-max"}`;
+  tile.el.style.setProperty("--r", tile.r);
+  tile.el.style.setProperty("--c", tile.c);
+}
+
+function createTile(r, c, val) {
+  const el = document.createElement("div");
+  const tile = { id: nextId++, val, r, c, el };
+  updateTileVisual(tile);
+  el.classList.add("spawn-pop");
+  tileLayer.appendChild(el);
+  grid[r][c] = tile;
+  return tile;
+}
+
 function spawnTile() {
   const empty = [];
   for (let r = 0; r < 4; r++) {
     for (let c = 0; c < 4; c++) {
-      if (board[r][c] === 0) empty.push([r, c]);
+      if (!grid[r][c]) empty.push([r, c]);
     }
   }
   if (!empty.length) return null;
   const [r, c] = empty[Math.floor(Math.random() * empty.length)];
-  board[r][c] = Math.random() < 0.9 ? 2 : 4;
-  return `${r}-${c}`;
+  return createTile(r, c, Math.random() < 0.9 ? 2 : 4);
 }
 
-function render(newPos = null) {
-  gridEl.innerHTML = "";
-  for (let r = 0; r < 4; r++) {
-    for (let c = 0; c < 4; c++) {
-      const val = board[r][c];
-      const cell = document.createElement("div");
-      cell.className = "tile";
-      if (val > 0) {
-        cell.textContent = val;
-        cell.classList.add(val <= 2048 ? `t-${val}` : "t-max");
-        if (newPos === `${r}-${c}`) cell.classList.add("pop");
-      }
-      gridEl.appendChild(cell);
-    }
-  }
+function updateHUD() {
   scoreEl.textContent = score;
   if (score > best) {
     best = score;
@@ -101,26 +115,13 @@ function render(newPos = null) {
   bestEl.textContent = best;
 }
 
-function slideLine(line) {
-  const nums = line.filter((n) => n !== 0);
-  let gained = 0;
-  for (let i = 0; i < nums.length - 1; i++) {
-    if (nums[i] === nums[i + 1]) {
-      nums[i] *= 2;
-      gained += nums[i];
-      nums.splice(i + 1, 1);
-    }
-  }
-  while (nums.length < 4) nums.push(0);
-  return { nums, gained };
-}
-
 function canMove() {
   for (let r = 0; r < 4; r++) {
     for (let c = 0; c < 4; c++) {
-      if (board[r][c] === 0) return true;
-      if (c < 3 && board[r][c] === board[r][c + 1]) return true;
-      if (r < 3 && board[r][c] === board[r + 1][c]) return true;
+      if (!grid[r][c]) return true;
+      const v = grid[r][c].val;
+      if (c < 3 && grid[r][c + 1] && grid[r][c + 1].val === v) return true;
+      if (r < 3 && grid[r + 1][c] && grid[r + 1][c].val === v) return true;
     }
   }
   return false;
@@ -129,28 +130,71 @@ function canMove() {
 function move(dir) {
   if (gameOver || !overlay.classList.contains("hidden")) return;
 
-  const before = JSON.stringify(board);
+  // Clean up any tiles still fading out from a fast previous move
+  tileLayer.querySelectorAll(".merging-out").forEach((n) => n.remove());
+
+  let moved = false;
   let totalGain = 0;
+  let maxMergedVal = 0;
+  const mergeEvents = [];
 
   for (let i = 0; i < 4; i++) {
-    let line = [];
+    // Extract line of tiles in slide order
+    const coords = [];
     for (let j = 0; j < 4; j++) {
-      if (dir === "left")  line.push(board[i][j]);
-      if (dir === "right") line.push(board[i][3 - j]);
-      if (dir === "up")    line.push(board[j][i]);
-      if (dir === "down")  line.push(board[3 - j][i]);
+      if (dir === "left")  coords.push([i, j]);
+      if (dir === "right") coords.push([i, 3 - j]);
+      if (dir === "up")    coords.push([j, i]);
+      if (dir === "down")  coords.push([3 - j, i]);
     }
-    const { nums, gained } = slideLine(line);
-    totalGain += gained;
-    for (let j = 0; j < 4; j++) {
-      if (dir === "left")  board[i][j] = nums[j];
-      if (dir === "right") board[i][3 - j] = nums[j];
-      if (dir === "up")    board[j][i] = nums[j];
-      if (dir === "down")  board[3 - j][i] = nums[j];
+
+    const activeTiles = coords.map(([r, c]) => grid[r][c]).filter(Boolean);
+    const resultTiles = [];
+
+    for (let k = 0; k < activeTiles.length; k++) {
+      const curr = activeTiles[k];
+      const next = activeTiles[k + 1];
+
+      if (next && curr.val === next.val) {
+        // Merge next into curr
+        const [tr, tc] = coords[resultTiles.length];
+        if (curr.r !== tr || curr.c !== tc || next.r !== tr || next.c !== tc) moved = true;
+
+        curr.r = tr;
+        curr.c = tc;
+        curr.val *= 2;
+        totalGain += curr.val;
+        if (curr.val > maxMergedVal) maxMergedVal = curr.val;
+
+        // Slide the consumed tile to the target cell, then remove it
+        next.el.classList.add("merging-out");
+        next.el.style.setProperty("--r", tr);
+        next.el.style.setProperty("--c", tc);
+        setTimeout(() => next.el.remove(), 120);
+
+        mergeEvents.push(curr);
+        resultTiles.push(curr);
+        k++; // skip consumed tile
+      } else {
+        const [tr, tc] = coords[resultTiles.length];
+        if (curr.r !== tr || curr.c !== tc) moved = true;
+        curr.r = tr;
+        curr.c = tc;
+        resultTiles.push(curr);
+      }
     }
+
+    // Write back to grid
+    coords.forEach(([r, c], idx) => {
+      grid[r][c] = resultTiles[idx] || null;
+      if (grid[r][c]) {
+        grid[r][c].el.style.setProperty("--r", r);
+        grid[r][c].el.style.setProperty("--c", c);
+      }
+    });
   }
 
-  if (JSON.stringify(board) === before) return;
+  if (!moved) return;
 
   if (!started) {
     started = true;
@@ -158,33 +202,62 @@ function move(dir) {
   }
 
   score += totalGain;
-  if (totalGain > 0) GameSound.pop();
-  else GameSound.click();
+  updateHUD();
 
-  const newPos = spawnTile();
-  render(newPos);
+  if (totalGain > 0) {
+    GameSound.merge(maxMergedVal);
+    // Trigger pop + sparks + floating score after slide completes
+    setTimeout(() => {
+      mergeEvents.forEach((t) => {
+        updateTileVisual(t);
+        t.el.classList.add("merge-pop");
+        const rect = t.el.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        GameFX.sparks(cx, cy, "#38bdf8", 5);
+        GameFX.floatText(cx, cy - 8, `+${t.val}`, "#facc15");
+      });
+    }, 95);
 
-  if (!won2048 && board.some((row) => row.includes(2048))) {
-    won2048 = true;
-    GameSound.win();
-    GamePlatform.happyTime();
-    overlayTitle.textContent = "🎉 2048 Reached!";
-    overlaySub.textContent = `Score: ${score} — Keep going for a higher record?`;
-    continueBtn.classList.remove("hidden");
-    overlay.classList.remove("hidden");
-    return;
+    if (maxMergedVal >= 64) GameFX.shake(boardWrap);
+
+    if (maxMergedVal > highestTile && maxMergedVal >= 128) {
+      highestTile = maxMergedVal;
+      GameFX.popBanner(coachBanner, `🔥 NEW TILE UNLOCKED: ${maxMergedVal}! KEEP MERGING!`, "combo");
+      if (maxMergedVal >= 512) GameFX.confetti(1600);
+    }
+  } else {
+    GameSound.click();
   }
 
-  if (!canMove()) {
-    gameOver = true;
-    GameSound.fail();
-    GamePlatform.gameplayStop();
-    overlayTitle.textContent = "Game Over!";
-    overlaySub.textContent = `Final Score: ${score}`;
-    continueBtn.classList.add("hidden");
-    overlay.classList.remove("hidden");
-    submitFinalScore();
-  }
+  setTimeout(() => {
+    spawnTile();
+
+    if (!won2048 && maxMergedVal >= 2048) {
+      won2048 = true;
+      GameSound.win();
+      GameFX.confetti();
+      GamePlatform.happyTime();
+      GameFX.popBanner(coachBanner, "🏆 2048 REACHED! LEGENDARY MERGE!", "win");
+      overlayTitle.textContent = "🎉 2048 Reached!";
+      overlaySub.textContent = `Score: ${score} — Keep going for a higher record?`;
+      continueBtn.classList.remove("hidden");
+      overlay.classList.remove("hidden");
+      return;
+    }
+
+    if (!canMove()) {
+      gameOver = true;
+      GameSound.fail();
+      GamePlatform.gameplayStop();
+      GameFX.popBanner(coachBanner, `GAME OVER! FINAL SCORE: ${score}`, "lose");
+      overlayTitle.textContent = "Game Over!";
+      overlaySub.textContent = `Final Score: ${score}`;
+      continueBtn.classList.add("hidden");
+      overlay.classList.remove("hidden");
+      submitFinalScore();
+    }
+  }, 115);
 }
 
 async function initGame() {
@@ -194,8 +267,10 @@ async function initGame() {
       () => GameSound.setMuted(muteBtn.dataset.muted === "true")
     );
   }
-  board = Array.from({ length: 4 }, () => Array(4).fill(0));
+  tileLayer.innerHTML = "";
+  grid = Array.from({ length: 4 }, () => Array(4).fill(null));
   score = 0;
+  highestTile = 0;
   won2048 = false;
   gameOver = false;
   started = false;
@@ -203,7 +278,8 @@ async function initGame() {
   overlay.classList.add("hidden");
   spawnTile();
   spawnTile();
-  render();
+  updateHUD();
+  GameFX.popBanner(coachBanner, "USE ARROW KEYS / WASD OR SWIPE TO SLIDE & MERGE!", "info");
 }
 
 // Keyboard controls
@@ -215,13 +291,15 @@ window.addEventListener("keydown", (e) => {
     ArrowUp: "up", w: "up", W: "up",
     ArrowDown: "down", s: "down", S: "down"
   };
-  if (map[e.key]) move(map[e.key]);
+  if (map[e.key]) {
+    e.preventDefault();
+    move(map[e.key]);
+  }
 });
 
 // Touch swipe controls
 let touchStartX = 0;
 let touchStartY = 0;
-const boardWrap = document.querySelector(".board-wrap");
 
 boardWrap.addEventListener("touchstart", (e) => {
   touchStartX = e.touches[0].clientX;

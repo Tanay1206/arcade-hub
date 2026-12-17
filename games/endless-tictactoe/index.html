@@ -2,16 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
   <title>Endless Tic-Tac-Toe — ArcadePulse</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="game-shell">
+  <div class="shell">
     <header class="top-bar">
       <a href="../../index.html" class="back-btn" id="hub-link">← Hub</a>
-      <h1>Endless Tic-Tac-Toe</h1>
+      <h1>❌ Endless Tic-Tac-Toe</h1>
       <button id="mute-btn" class="icon-btn" title="Toggle Sound">🔊</button>
     </header>
 
@@ -20,20 +20,34 @@
       <button class="mode-btn" data-mode="pvp">2P Same Device</button>
     </div>
 
-    <div class="scoreboard">
-      <div class="score x">X: <span id="score-x">0</span></div>
-      <div class="status" id="status">X's Turn</div>
-      <div class="score o">O: <span id="score-o">0</span></div>
+    <!-- Big Popping Coach / Instruction Banner -->
+    <div id="coach-banner" class="coach-banner" data-tone="info">
+      TAP ANY SQUARE TO PLACE X! (MAX 3 MARKS EACH)
     </div>
 
-    <div id="board" class="board"></div>
+    <div class="scoreboard">
+      <div class="score x">X (You): <span id="score-x">0</span></div>
+      <div class="score o"><span id="o-label">O (Bot)</span>: <span id="score-o">0</span></div>
+    </div>
 
-    <p class="rule-tip">Rule: Max 3 marks each. Placing a 4th erases your pulsing oldest mark!</p>
-    <button id="restart-btn" class="primary-btn">New Round</button>
+    <!-- Board + SVG Win Strike Line -->
+    <div class="board-wrap" id="board-wrap">
+      <div class="board" id="board"></div>
+      <svg class="win-line-svg" viewBox="0 0 300 300" preserveAspectRatio="none">
+        <line id="win-line" class="win-line" x1="0" y1="0" x2="0" y2="0" />
+      </svg>
+    </div>
+
+    <div class="rule-pill">
+      💡 <strong>Rule:</strong> Each player can only keep <strong>3 marks</strong>. Placing your 4th erases your oldest!
+    </div>
+
+    <button id="action-btn" class="primary-btn">↻ New Round</button>
   </div>
 
   <script src="../../shared/platform.js"></script>
   <script src="../../shared/sound.js"></script>
+  <script src="../../shared/fx.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
