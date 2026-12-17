@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2048 Neon Merge — ArcadePulse</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="top-bar">
+      <a href="../../index.html" class="back-btn" id="hub-link">← Hub</a>
+      <h1>🔢 2048 Neon</h1>
+      <button id="mute-btn" class="icon-btn" title="Toggle Sound">🔊</button>
+    </header>
+
+    <div class="hud">
+      <div class="stat-box">
+        <span class="stat-label">SCORE</span>
+        <span id="score" class="stat-val">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">BEST</span>
+        <span id="best" class="stat-val">0</span>
+      </div>
+      <button id="restart-btn" class="new-btn">New Game</button>
+    </div>
+
+    <div class="board-wrap">
+      <div id="grid" class="grid"></div>
+      <div id="overlay" class="overlay hidden">
+        <h2 id="overlay-title">Game Over!</h2>
+        <p id="overlay-sub">Final Score: 0</p>
+        <div class="overlay-actions">
+          <button id="continue-btn" class="primary-btn hidden">Keep Playing</button>
+          <button id="try-again-btn" class="primary-btn">Play Again</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="tip">Use <strong>Arrow Keys / WASD</strong> or <strong>Swipe</strong> to merge matching neon tiles.</p>
+
+    <div class="player-row">
+      <input type="text" id="player-name" maxlength="14" placeholder="Your name for global leaderboard..." />
+    </div>
+
+    <section class="leaderboard">
+      <h2 id="lb-heading">🌍 Global Top 10 High Scores</h2>
+      <ol id="lb-list"></ol>
+    </section>
+  </div>
+
+  <script src="../../shared/platform.js"></script>
+  <script src="../../shared/sound.js"></script>
+  <script src="../../shared/leaderboard.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
