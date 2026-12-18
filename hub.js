@@ -1,7 +1,7 @@
 const GAMES = [
   { id: "endless-tictactoe", title: "Endless Tic-Tac-Toe", icon: "❌", cat: "pvp",  live: true,  url: "games/endless-tictactoe/index.html", desc: "Max 3 marks per player—your 4th move erases the oldest. Zero draws. 2P & Smart Bot." },
   { id: "reaction-test",     title: "Reaction Roast Test", icon: "⚡", cat: "solo", live: true,  url: "games/reaction-test/index.html",     desc: "Hold on red, release on green! Get roasted on your reflexes & climb the leaderboard." },
-  { id: "chess",             title: "Custom Chess + Chat", icon: "♟️", cat: "pvp",  live: false, url: "#", desc: "Custom boards & pieces, live move notation, bot AI, and 2-player matches." },
+  { id: "chess", title: "Neon Chess", icon: "♟️", cat: "pvp", live: true, url: "games/chess/index.html", desc: "Classic chess with legal move guides, smart bot AI, and 2P mode." },
   { id: "gomoku", title: "Gomoku 5-in-a-Row", icon: "⚫", cat: "pvp", live: true, url: "games/gomoku/index.html", desc: "Connect 5 glowing stones in a row before your rival or the smart bot." },,
   { id: "2048",              title: "2048 Neon Merge",     icon: "🔢", cat: "solo", live: true,  url: "games/2048/index.html",              desc: "Slide and merge doubling tiles to reach 2048 and beyond." },
   { id: "highway-racer", title: "Highway Coin Racer", icon: "🏎️", cat: "solo", live: true, url: "games/highway-racer/index.html", desc: "Dodge traffic, grab coins, and unlock upgraded supercars." },

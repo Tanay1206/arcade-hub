@@ -775,7 +775,7 @@ function applyModeUI() {
   padP2.classList.toggle("bot-locked", isBot);
 
   startBtn.textContent = isSolo ? "▶ Start Game" : "▶ Start Match";
-}
+
 
 padP1.addEventListener("pointerdown", (e) => { e.preventDefault(); dropBlock("p1"); });
 padP2.addEventListener("pointerdown", (e) => { e.preventDefault(); dropBlock("p2"); });
