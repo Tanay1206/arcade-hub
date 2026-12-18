@@ -4,6 +4,12 @@ const coachBanner = document.getElementById("coach-banner");
 const blackLabelEl = document.getElementById("black-label");
 const capByWhiteEl = document.getElementById("cap-by-white");
 const capByBlackEl = document.getElementById("cap-by-black");
+const clockWEl = document.getElementById("clock-w");
+const clockBEl = document.getElementById("clock-b");
+const timeBtns = document.querySelectorAll(".time-btn");
+const customTimerRow = document.getElementById("custom-timer-row");
+const customMinInput = document.getElementById("custom-min-input");
+const applyCustomBtn = document.getElementById("apply-custom-btn");
 const undoBtn = document.getElementById("undo-btn");
 const actionBtn = document.getElementById("action-btn");
 const muteBtn = document.getElementById("mute-btn");
@@ -27,6 +33,13 @@ let castling = { wK: true, wQ: true, bK: true, bQ: true };
 let captured = { w: [], b: [] };
 let history = [];
 
+// Timer state (0 = unlimited)
+let timerMinutes = 10;
+let timeLeft = { w: 600, b: 600 }; // in seconds
+let clockStarted = false;
+let lastTickMs = 0;
+let clockInterval = null;
+
 function createInitialBoard() {
   return [
     ["bR", "bN", "bB", "bQ", "bK", "bB", "bN", "bR"],
@@ -48,6 +61,91 @@ function inBounds(r, c) {
   return r >= 0 && r < 8 && c >= 0 && c < 8;
 }
 
+/* --- CHESS CLOCK ENGINE --- */
+function formatClock(sec) {
+  if (timerMinutes === 0) return "∞";
+  const clamped = Math.max(0, Math.ceil(sec));
+  const m = Math.floor(clamped / 60);
+  const s = clamped % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function updateClockUI() {
+  clockWEl.textContent = formatClock(timeLeft.w);
+  clockBEl.textContent = formatClock(timeLeft.b);
+
+  const active = phase === "playing" && timerMinutes > 0;
+  clockWEl.classList.toggle("active-clock", active && turn === "w");
+  clockBEl.classList.toggle("active-clock", active && turn === "b");
+  clockWEl.classList.toggle("low-time", active && timeLeft.w <= 30);
+  clockBEl.classList.toggle("low-time", active && timeLeft.b <= 30);
+}
+
+function stopClock() {
+  if (clockInterval) {
+    clearInterval(clockInterval);
+    clockInterval = null;
+  }
+}
+
+function resetClocks() {
+  stopClock();
+  clockStarted = false;
+  timeLeft = { w: timerMinutes * 60, b: timerMinutes * 60 };
+  updateClockUI();
+}
+
+function ensureClockRunning() {
+  if (timerMinutes === 0 || clockInterval) return;
+  clockStarted = true;
+  lastTickMs = performance.now();
+  clockInterval = setInterval(() => {
+    if (phase !== "playing" || timerMinutes === 0) {
+      stopClock();
+      return;
+    }
+    const now = performance.now();
+    const dt = (now - lastTickMs) / 1000;
+    lastTickMs = now;
+
+    timeLeft[turn] -= dt;
+    if (timeLeft[turn] <= 0) {
+      timeLeft[turn] = 0;
+      updateClockUI();
+      handleTimeOut(turn);
+      return;
+    }
+    updateClockUI();
+  }, 200);
+}
+
+function handleTimeOut(loserColor) {
+  stopClock();
+  phase = "over";
+  selected = null;
+  legalMoves = [];
+  render();
+  GameFX.shake(boardWrap);
+  GamePlatform.gameplayStop();
+  actionBtn.textContent = mode === "pvp" ? "▶ Play Rematch" : "↻ Play Again";
+
+  const winnerColor = loserColor === "w" ? "b" : "w";
+  if (winnerColor === "w" || mode === "pvp") {
+    const msg =
+      mode === "pvp"
+        ? `⏱️ TIME'S UP! ${winnerColor === "w" ? "WHITE" : "BLACK"} WINS ON TIME!`
+        : "⏱️ BOT RAN OUT OF TIME! YOU WIN!";
+    GameFX.popBanner(coachBanner, msg, "win");
+    GameFX.confetti();
+    GameSound.win();
+    GamePlatform.happyTime();
+  } else {
+    GameFX.popBanner(coachBanner, "⏱️ TIME'S UP! BOT WINS ON TIME!", "lose");
+    GameSound.fail();
+  }
+}
+
+/* --- CHESS RULES ENGINE --- */
 function findKing(b, color) {
   for (let r = 0; r < 8; r++) {
     for (let c = 0; c < 8; c++) {
@@ -58,19 +156,16 @@ function findKing(b, color) {
 }
 
 function isSquareAttacked(b, tr, tc, byColor) {
-  // Pawn attacks
   const pDir = byColor === "w" ? 1 : -1;
   for (const dc of [-1, 1]) {
     const r = tr + pDir, c = tc + dc;
     if (inBounds(r, c) && b[r][c] === `${byColor}P`) return true;
   }
-  // Knight attacks
   const kOffsets = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
   for (const [dr, dc] of kOffsets) {
     const r = tr + dr, c = tc + dc;
     if (inBounds(r, c) && b[r][c] === `${byColor}N`) return true;
   }
-  // King attacks
   for (let dr = -1; dr <= 1; dr++) {
     for (let dc = -1; dc <= 1; dc++) {
       if (!dr && !dc) continue;
@@ -78,7 +173,6 @@ function isSquareAttacked(b, tr, tc, byColor) {
       if (inBounds(r, c) && b[r][c] === `${byColor}K`) return true;
     }
   }
-  // Rook / Queen straight rays
   for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
     let r = tr + dr, c = tc + dc;
     while (inBounds(r, c)) {
@@ -90,7 +184,6 @@ function isSquareAttacked(b, tr, tc, byColor) {
       r += dr; c += dc;
     }
   }
-  // Bishop / Queen diagonal rays
   for (const [dr, dc] of [[1,1],[1,-1],[-1,1],[-1,-1]]) {
     let r = tr + dr, c = tc + dc;
     while (inBounds(r, c)) {
@@ -186,7 +279,6 @@ function getPseudoMoves(b, r, c, castleRights) {
         }
       }
     }
-    // Castling
     const row = color === "w" ? 7 : 0;
     if (r === row && c === 4 && !isInCheck(b, color)) {
       if (castleRights[`${color}K`] && !b[row][5] && !b[row][6] && b[row][7] === `${color}R`) {
@@ -223,7 +315,7 @@ function getAllLegalMoves(b, color, castleRights) {
   return all;
 }
 
-/* --- SMART BOT AI (2-PLY MINIMAX + POSITIONAL BONUS) --- */
+/* --- SMART BOT AI --- */
 function evaluateBoard(b) {
   let score = 0;
   for (let r = 0; r < 8; r++) {
@@ -244,11 +336,10 @@ function minimax(b, depth, alpha, beta, isBotTurn) {
 
   if (moves.length === 0) {
     if (isInCheck(b, color)) return isBotTurn ? -99999 - depth : 99999 + depth;
-    return 0; // Stalemate
+    return 0;
   }
   if (depth === 0) return evaluateBoard(b);
 
-  // Order captures first for faster alpha-beta pruning
   moves.sort((a, bMove) => (bMove.capture ? 1 : 0) - (a.capture ? 1 : 0));
 
   if (isBotTurn) {
@@ -359,10 +450,13 @@ function render() {
   capByWhiteEl.textContent = captured.w.map((p) => SYMBOLS[p]).join("");
   capByBlackEl.textContent = captured.b.map((p) => SYMBOLS[p]).join("");
   undoBtn.disabled = history.length === 0 || phase !== "playing";
+  updateClockUI();
 }
 
 function executeMove(move) {
-  // Save snapshot for Undo
+  // Start chess clock on the first move of the match
+  if (!clockStarted && timerMinutes > 0) ensureClockRunning();
+
   history.push({
     board: cloneBoard(board),
     turn,
@@ -374,11 +468,8 @@ function executeMove(move) {
   const movingPiece = board[move.fr][move.fc];
   const targetPiece = board[move.tr][move.tc];
 
-  if (targetPiece) {
-    captured[movingPiece[0]].push(targetPiece);
-  }
+  if (targetPiece) captured[movingPiece[0]].push(targetPiece);
 
-  // Update castling rights
   if (movingPiece === "wK") { castling.wK = false; castling.wQ = false; }
   if (movingPiece === "bK") { castling.bK = false; castling.bQ = false; }
   if (move.fr === 7 && move.fc === 0) castling.wQ = false;
@@ -391,7 +482,6 @@ function executeMove(move) {
   selected = null;
   legalMoves = [];
 
-  // Visual & audio feedback
   const sqEl = boardEl.children[move.tr * 8 + move.tc];
   const rect = sqEl?.getBoundingClientRect();
   const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
@@ -409,12 +499,14 @@ function executeMove(move) {
   }
 
   turn = turn === "w" ? "b" : "w";
+  lastTickMs = performance.now();
   render();
 
   const nextMoves = getAllLegalMoves(board, turn, castling);
   const inCheck = isInCheck(board, turn);
 
   if (nextMoves.length === 0) {
+    stopClock();
     phase = "over";
     GamePlatform.gameplayStop();
     actionBtn.textContent = mode === "pvp" ? "▶ Play Rematch" : "↻ Play Again";
@@ -478,7 +570,6 @@ function handleSquareClick(r, c) {
 
 undoBtn.addEventListener("click", () => {
   if (!history.length || phase !== "playing") return;
-  // In bot mode, undo both the bot's reply and your move
   const steps = mode === "bot" && turn === "w" && history.length >= 2 ? 2 : 1;
   let snap = null;
   for (let i = 0; i < steps; i++) snap = history.pop();
@@ -514,6 +605,7 @@ async function startOrReset() {
   castling = { wK: true, wQ: true, bK: true, bQ: true };
   captured = { w: [], b: [] };
   history = [];
+  resetClocks();
 
   if (mode === "pvp") {
     phase = "countdown";
@@ -525,6 +617,7 @@ async function startOrReset() {
       actionBtn.disabled = false;
       actionBtn.textContent = "↻ Restart Match";
       GamePlatform.gameplayStart();
+      if (timerMinutes > 0) ensureClockRunning();
       render();
       updateCoach();
     });
@@ -536,6 +629,44 @@ async function startOrReset() {
     updateCoach();
   }
 }
+
+/* --- TIMER PRESET BUTTONS --- */
+function selectTimerMinutes(mins) {
+  timerMinutes = mins;
+  resetClocks();
+  if (phase === "playing" && history.length === 0) {
+    GameFX.popBanner(
+      coachBanner,
+      mins === 0 ? "TIMER OFF — UNLIMITED TIME!" : `⏱️ TIMER SET TO ${mins} MIN PER PLAYER!`,
+      "info"
+    );
+  } else {
+    startOrReset();
+  }
+}
+
+timeBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    timeBtns.forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    GameSound.click();
+
+    if (btn.dataset.min === "custom") {
+      customTimerRow.classList.remove("hidden");
+      customMinInput.focus();
+    } else {
+      customTimerRow.classList.add("hidden");
+      selectTimerMinutes(Number(btn.dataset.min));
+    }
+  });
+});
+
+applyCustomBtn.addEventListener("click", () => {
+  const val = Math.max(1, Math.min(180, Math.floor(Number(customMinInput.value) || 15)));
+  customMinInput.value = val;
+  GameSound.click();
+  selectTimerMinutes(val);
+});
 
 modeBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -550,6 +681,7 @@ modeBtns.forEach((btn) => {
     lastMove = null;
     captured = { w: [], b: [] };
     history = [];
+    resetClocks();
 
     if (mode === "pvp") {
       phase = "idle";

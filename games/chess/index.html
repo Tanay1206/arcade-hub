@@ -21,19 +21,40 @@
       <button class="mode-btn" data-mode="pvp">2P Same Device</button>
     </div>
 
+    <!-- Timer Selector Bar -->
+    <div class="timer-bar">
+      <button class="time-btn" data-min="0">∞ Off</button>
+      <button class="time-btn" data-min="5">5 min</button>
+      <button class="time-btn active" data-min="10">10 min</button>
+      <button class="time-btn" data-min="30">30 min</button>
+      <button class="time-btn" data-min="custom">Custom</button>
+    </div>
+
+    <!-- Custom Timer Input (shown only when Custom is selected) -->
+    <div id="custom-timer-row" class="custom-timer-row hidden">
+      <input type="number" id="custom-min-input" min="1" max="180" value="15" placeholder="Mins" />
+      <button id="apply-custom-btn" class="apply-time-btn">Set Minutes</button>
+    </div>
+
     <!-- Big Popping Coach Banner -->
     <div id="coach-banner" class="coach-banner" data-tone="info">
       WHITE'S TURN — TAP ANY WHITE PIECE TO SEE LEGAL MOVES!
     </div>
 
-    <!-- Captured Pieces & Turn Indicators -->
+    <!-- Clocks & Captured Pieces -->
     <div class="capture-bar">
       <div class="cap-side">
-        <span class="cap-label p2-txt" id="black-label">Black (Bot)</span>
+        <div class="player-head">
+          <span class="cap-label p2-txt" id="black-label">Black (Bot)</span>
+          <span class="clock-pill" id="clock-b">10:00</span>
+        </div>
         <span class="cap-pieces" id="cap-by-black"></span>
       </div>
       <div class="cap-side right">
-        <span class="cap-label p1-txt">White (You)</span>
+        <div class="player-head">
+          <span class="clock-pill active-clock" id="clock-w">10:00</span>
+          <span class="cap-label p1-txt">White (You)</span>
+        </div>
         <span class="cap-pieces" id="cap-by-white"></span>
       </div>
     </div>

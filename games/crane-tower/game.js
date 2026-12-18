@@ -33,7 +33,6 @@ const GAME_ID = "crane-tower";
 const BEST_KEY = "arcadepulse_crane_best";
 const LB_KEY = "arcadepulse_crane_lb";
 
-// Standing-rectangle apartment dimensions (narrow surface area!)
 const BLOCK_W = 44;
 const BLOCK_H = 54;
 const MAX_LIVES = 3;
@@ -60,18 +59,17 @@ function createTowerState(playerKey, centerX, mainColor, trimColor, darkColor) {
     mainColor,
     trimColor,
     darkColor,
-    // Foundation lobby (floor 0) — slightly wider base, then narrow standing apartments
     stack: [{ x: centerX, y: GROUND_Y - BLOCK_H / 2, w: BLOCK_W + 6, offset: 0 }],
     floors: 0,
     lives: MAX_LIVES,
     eliminated: false,
     cameraY: 0,
     swingPhase: playerKey === "p1" ? 0 : Math.PI,
-    swingSpeed: 0.026, // Increases after EVERY drop!
+    swingSpeed: 0.026,
     wobblePhase: 0,
-    wobbleAmp: 0,      // Grows with sloppy placements -> shaky tower!
-    lean: 0,           // Cumulative overhang from foundation center
-    falling: null,     // { x, y, vx, vy, w, missed, rot, rotVel }
+    wobbleAmp: 0,
+    lean: 0,
+    falling: null,
     reloadingUntil: 0,
     botCooldown: 0
   };
@@ -151,7 +149,6 @@ function setPadsLocked(locked) {
   }
 }
 
-// Current visually swayed X of any block in the tower
 function getVisualBlockX(t, idx) {
   const b = t.stack[idx];
   if (idx === 0 || t.wobbleAmp <= 0.1) return b.x;
@@ -159,7 +156,6 @@ function getVisualBlockX(t, idx) {
   return b.x + Math.sin(t.wobblePhase) * t.wobbleAmp * heightRatio;
 }
 
-// True to-and-fro pendulum crane position
 function getCraneBlockPos(t) {
   const theta = Math.sin(t.swingPhase) * MAX_SWING_RAD;
   const pivotY = 38 - t.cameraY;
@@ -191,7 +187,6 @@ function dropBlock(playerKey, isBot = false) {
     rot: pos.theta * 0.25,
     rotVel: 0
   };
-  // Crane speeds up after EVERY drop
   t.swingSpeed = Math.min(0.095, t.swingSpeed + 0.0028);
   GameSound.click();
 }
@@ -202,7 +197,6 @@ function checkPvPResult() {
     return;
   }
 
-  // If both players are eliminated -> highest floor count wins
   if (p1.eliminated && p2.eliminated) {
     if (p1.floors > p2.floors) finishPvP("p1");
     else if (p2.floors > p1.floors) finishPvP("p2");
@@ -210,7 +204,6 @@ function checkPvPResult() {
     return;
   }
 
-  // If one player is eliminated and the survivor ALREADY has more floors -> instant win
   if (p1.eliminated && p2.floors > p1.floors) {
     finishPvP("p2");
   } else if (p2.eliminated && p1.floors > p2.floors) {
@@ -347,21 +340,17 @@ function failDrop(t, f, topX, landY, reasonText) {
 }
 
 function updateTower(t, now) {
-  // Smooth upward camera follow so crane always has room above tower
   const desiredCamY = Math.max(0, (t.floors - 1) * BLOCK_H);
   t.cameraY += (desiredCamY - t.cameraY) * 0.1;
 
-  // Tower wobble oscillation (faster & stronger when unstable)
   if (t.wobbleAmp > 0.1) {
     t.wobblePhase += 0.045 + Math.min(0.04, t.wobbleAmp * 0.0025);
   }
 
-  // Crane pendulum swing
   if (!t.eliminated) {
     t.swingPhase += phase === "playing" ? t.swingSpeed : 0.015;
   }
 
-  // Bot AI for P2
   if (
     phase === "playing" &&
     t.key === "p2" &&
@@ -380,7 +369,6 @@ function updateTower(t, now) {
     }
   }
 
-  // Falling apartment physics
   if (t.falling) {
     const f = t.falling;
     f.vy += 0.58;
@@ -393,7 +381,6 @@ function updateTower(t, now) {
       return;
     }
 
-    // Level out slightly while falling
     f.rot *= 0.86;
 
     const topIdx = t.stack.length - 1;
@@ -405,14 +392,12 @@ function updateTower(t, now) {
       const offset = f.x - topVisualX;
       const absOff = Math.abs(offset);
 
-      // 1. Direct edge drop -> tips & falls right off!
-      const maxEdgeOffset = BLOCK_W * 0.46; // Strict narrow surface!
+      const maxEdgeOffset = BLOCK_W * 0.46;
       if (absOff > maxEdgeOffset) {
         failDrop(t, f, topVisualX, landY, "EDGE SLIP!");
         return;
       }
 
-      // 2. Wrong piece on a wrongly-placed piece -> cumulative overhang topples it!
       const prevOff = topBlock.offset || 0;
       const sameBadDirection = Math.sign(prevOff) === Math.sign(offset) && Math.abs(prevOff) > 8 && absOff > 8;
       const newLean = (topBlock.x + offset) - t.cx;
@@ -423,7 +408,6 @@ function updateTower(t, now) {
         return;
       }
 
-      // 3. Successful landing!
       const isPerfect = absOff <= 6;
       const placedX = isPerfect ? topBlock.x : topBlock.x + offset;
       const placedOffset = isPerfect ? 0 : offset;
@@ -433,7 +417,6 @@ function updateTower(t, now) {
       t.falling = null;
       t.reloadingUntil = now + 240;
 
-      // Update tower shakiness (wobble)
       if (isPerfect) {
         t.wobbleAmp = Math.max(0, t.wobbleAmp - 2.5);
       } else {
@@ -461,7 +444,6 @@ function updateTower(t, now) {
 /* --- 2D CONSTRUCTION SITE ARTWORK --- */
 
 function drawConstructionBackdrop(clipX, clipW, camY) {
-  // Daytime-to-sunset construction sky
   const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
   sky.addColorStop(0, "#1d4ed8");
   sky.addColorStop(0.55, "#60a5fa");
@@ -469,7 +451,6 @@ function drawConstructionBackdrop(clipX, clipW, camY) {
   ctx.fillStyle = sky;
   ctx.fillRect(clipX, 0, clipW, canvas.height);
 
-  // Drifting clouds
   ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
   for (const c of clouds) {
     const cy = c.y + camY * 0.14;
@@ -480,7 +461,6 @@ function drawConstructionBackdrop(clipX, clipW, camY) {
     ctx.fill();
   }
 
-  // Distant city skyline (parallax)
   const skyBase = canvas.height - 32 + camY * 0.32;
   ctx.fillStyle = "rgba(30, 58, 138, 0.28)";
   for (let bx = 12; bx < clipW - 20; bx += 48) {
@@ -488,7 +468,6 @@ function drawConstructionBackdrop(clipX, clipW, camY) {
     ctx.fillRect(clipX + bx, skyBase - bh, 34, bh + 60);
   }
 
-  // Background silhouette crane
   ctx.strokeStyle = "rgba(30, 58, 138, 0.24)";
   ctx.lineWidth = 2;
   const bgCraneX = clipX + 36;
@@ -506,14 +485,12 @@ function drawGroundAndSite(clipX, clipW) {
   ctx.fillStyle = "#334155";
   ctx.fillRect(clipX, GROUND_Y + 8, clipW, 36);
 
-  // Hazard stripe curb
   const stripeW = 14;
   for (let x = clipX; x < clipX + clipW; x += stripeW) {
     ctx.fillStyle = Math.floor((x - clipX) / stripeW) % 2 === 0 ? "#facc15" : "#1e293b";
     ctx.fillRect(x, GROUND_Y, stripeW, 7);
   }
 
-  // Construction cones
   [clipX + 24, clipX + clipW - 24].forEach((cx) => {
     ctx.fillStyle = "#f97316";
     ctx.beginPath();
@@ -543,13 +520,11 @@ function drawOverheadCrane(clipX, clipW, cx, pivotY, blockX, blockY) {
   }
   ctx.stroke();
 
-  // Trolley
   ctx.fillStyle = "#1e293b";
   ctx.fillRect(cx - 14, boomY + 12, 28, 7);
   ctx.fillStyle = "#facc15";
   ctx.fillRect(cx - 10, boomY + 14, 20, 3);
 
-  // Steel cable
   ctx.strokeStyle = "#1e293b";
   ctx.lineWidth = 2.5;
   ctx.beginPath();
@@ -557,7 +532,6 @@ function drawOverheadCrane(clipX, clipW, cx, pivotY, blockX, blockY) {
   ctx.lineTo(blockX, blockY - BLOCK_H / 2 - 4);
   ctx.stroke();
 
-  // Pulley hook
   ctx.save();
   ctx.translate(blockX, blockY - BLOCK_H / 2 - 4);
   ctx.fillStyle = "#facc15";
@@ -568,21 +542,18 @@ function drawOverheadCrane(clipX, clipW, cx, pivotY, blockX, blockY) {
   ctx.restore();
 }
 
-// Standing-rectangle apartment with single balcony door & railing
 function drawApartmentBlock(x, y, w, h, mainColor, trimColor, darkColor, isBase = false, rot = 0) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
 
   if (isBase) {
-    // Concrete lobby foundation
     ctx.fillStyle = "#64748b";
     ctx.fillRect(-w / 2, -h / 2, w, h);
     ctx.strokeStyle = "#0f172a";
     ctx.lineWidth = 2;
     ctx.strokeRect(-w / 2, -h / 2, w, h);
 
-    // Tall lobby double-door
     ctx.fillStyle = "#0f172a";
     ctx.fillRect(-10, -10, 20, h / 2 + 10);
     ctx.fillStyle = "#38bdf8";
@@ -592,30 +563,24 @@ function drawApartmentBlock(x, y, w, h, mainColor, trimColor, darkColor, isBase 
     return;
   }
 
-  // Main standing-rectangle facade
   ctx.fillStyle = mainColor;
   ctx.fillRect(-w / 2, -h / 2, w, h);
 
-  // Concrete roof cornice & floor ledge
   ctx.fillStyle = "#e2e8f0";
   ctx.fillRect(-w / 2 - 2, -h / 2, w + 4, 5);
   ctx.fillStyle = darkColor;
   ctx.fillRect(-w / 2, h / 2 - 4, w, 4);
 
-  // Crisp 2D outline
   ctx.strokeStyle = "#0f172a";
   ctx.lineWidth = 2;
   ctx.strokeRect(-w / 2, -h / 2, w, h);
 
-  // Single tall glass balcony door (centered)
   const doorW = 18;
   const doorH = 34;
   ctx.fillStyle = "#fef08a";
   ctx.fillRect(-doorW / 2, -h / 2 + 11, doorW, doorH);
-  // Glass reflection highlight
   ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
   ctx.fillRect(-doorW / 2 + 2, -h / 2 + 13, 5, doorH - 12);
-  // Door frame & horizontal bar
   ctx.strokeStyle = "#1e293b";
   ctx.lineWidth = 1.6;
   ctx.strokeRect(-doorW / 2, -h / 2 + 11, doorW, doorH);
@@ -624,7 +589,6 @@ function drawApartmentBlock(x, y, w, h, mainColor, trimColor, darkColor, isBase 
   ctx.lineTo(doorW / 2, -h / 2 + 28);
   ctx.stroke();
 
-  // Protruding Balcony Ledge & Railings at bottom of the door
   const balY = h / 2 - 14;
   ctx.fillStyle = "#cbd5e1";
   ctx.fillRect(-w / 2 - 3, balY + 9, w + 6, 4);
@@ -632,7 +596,6 @@ function drawApartmentBlock(x, y, w, h, mainColor, trimColor, darkColor, isBase 
   ctx.lineWidth = 1.4;
   ctx.strokeRect(-w / 2 - 3, balY + 9, w + 6, 4);
 
-  // Balcony railing bars
   ctx.strokeStyle = trimColor;
   ctx.lineWidth = 1.8;
   ctx.beginPath();
@@ -658,14 +621,12 @@ function drawSide(t, clipX, clipW, now) {
   ctx.translate(0, t.cameraY);
   drawGroundAndSite(clipX, clipW);
 
-  // Draw stacked shaky tower
   t.stack.forEach((b, idx) => {
     const vx = getVisualBlockX(t, idx);
     const tilt = idx === 0 ? 0 : Math.sin(t.wobblePhase) * (t.wobbleAmp * 0.004) * (idx / Math.max(3, t.floors));
     drawApartmentBlock(vx, b.y, b.w, BLOCK_H, t.mainColor, t.trimColor, t.darkColor, idx === 0, tilt);
   });
 
-  // Overhead crane + swinging apartment
   const pos = getCraneBlockPos(t);
   drawOverheadCrane(clipX, clipW, t.cx, pos.pivotY, pos.x, pos.y);
 
@@ -683,7 +644,6 @@ function drawSide(t, clipX, clipW, now) {
     );
   }
 
-  // Falling apartment
   if (t.falling) {
     drawApartmentBlock(
       t.falling.x,
@@ -700,7 +660,6 @@ function drawSide(t, clipX, clipW, now) {
 
   ctx.restore();
 
-  // Eliminated overlay badge in PvP
   if (t.eliminated && mode !== "solo") {
     ctx.save();
     ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
@@ -730,7 +689,6 @@ function loop(now) {
     drawSide(p1, 0, HALF_W, now);
     drawSide(p2, HALF_W, HALF_W, now);
 
-    // Center steel beam divider
     ctx.fillStyle = "#1e293b";
     ctx.fillRect(HALF_W - 3, 0, 6, canvas.height);
     ctx.fillStyle = "#f59e0b";
@@ -746,17 +704,11 @@ function loop(now) {
 function applyModeUI() {
   const isSolo = mode === "solo";
   const isBot = mode === "bot";
+
   const isPhone = window.innerWidth <= 650 || window.matchMedia("(pointer: coarse)").matches;
   const autoSplit = isPhone && mode === "pvp";
   document.body.classList.toggle("tabletop", autoSplit);
-  document.getElementById("tabletop-btn")?.classList.toggle("active", autoSplit);
-}
-
-  // Exit tabletop if switching to solo
-  if (isSolo && document.body.classList.contains("tabletop")) {
-    document.body.classList.remove("tabletop");
-    tabletopBtn.classList.remove("active");
-  }
+  tabletopBtn?.classList.toggle("active", autoSplit);
 
   tabletopBtn.classList.toggle("hidden", isSolo);
   scoreP2Box.classList.toggle("hidden", isSolo);
@@ -775,7 +727,7 @@ function applyModeUI() {
   padP2.classList.toggle("bot-locked", isBot);
 
   startBtn.textContent = isSolo ? "▶ Start Game" : "▶ Start Match";
-
+}
 
 padP1.addEventListener("pointerdown", (e) => { e.preventDefault(); dropBlock("p1"); });
 padP2.addEventListener("pointerdown", (e) => { e.preventDefault(); dropBlock("p2"); });

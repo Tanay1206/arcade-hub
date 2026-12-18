@@ -198,5 +198,44 @@ window.GameFX = (() => {
     tick();
   }
 
+  // Automatic "Confirm Quit" modal whenever #hub-link is clicked in any game
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest("#hub-link");
+    if (!link) return;
+    e.preventDefault();
+    window.GameSound?.click();
+
+    if (document.getElementById("ap-quit-modal")) return;
+
+    const modal = document.createElement("div");
+    modal.id = "ap-quit-modal";
+    Object.assign(modal.style, {
+      position: "fixed", inset: "0", zIndex: "10000",
+      background: "rgba(11, 17, 32, 0.82)", backdropFilter: "blur(4px)",
+      display: "flex", alignItems: "center", justifyContent: "center", padding: "16px"
+    });
+
+    modal.innerHTML = `
+      <div style="background:#131c31;border:2px solid #334155;border-radius:18px;padding:22px;max-width:320px;width:100%;text-align:center;color:#f8fafc;box-shadow:0 20px 45px rgba(0,0,0,0.6);font-family:system-ui,sans-serif;">
+        <div style="font-size:30px;margin-bottom:6px;">🚪</div>
+        <h3 style="font-size:18px;margin-bottom:6px;">Quit to Hub?</h3>
+        <p style="font-size:13px;color:#94a3b8;margin-bottom:18px;">Are you sure you want to leave? Your current match progress will be lost.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <button id="ap-stay-btn" style="padding:10px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-weight:800;cursor:pointer;">Keep Playing</button>
+          <button id="ap-quit-btn" style="padding:10px;border-radius:10px;border:none;background:#ef4444;color:#ffffff;font-weight:900;cursor:pointer;">Yes, Quit</button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+    modal.querySelector("#ap-stay-btn").addEventListener("click", () => {
+      window.GameSound?.click();
+      modal.remove();
+    });
+    modal.querySelector("#ap-quit-btn").addEventListener("click", () => {
+      window.location.href = link.href;
+    });
+  });
+
   return { shake, popBanner, floatText, sparks, confetti, countdown };
 })();
