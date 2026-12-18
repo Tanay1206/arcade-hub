@@ -746,6 +746,11 @@ function loop(now) {
 function applyModeUI() {
   const isSolo = mode === "solo";
   const isBot = mode === "bot";
+  const isPhone = window.innerWidth <= 650 || window.matchMedia("(pointer: coarse)").matches;
+  const autoSplit = isPhone && mode === "pvp";
+  document.body.classList.toggle("tabletop", autoSplit);
+  document.getElementById("tabletop-btn")?.classList.toggle("active", autoSplit);
+}
 
   // Exit tabletop if switching to solo
   if (isSolo && document.body.classList.contains("tabletop")) {

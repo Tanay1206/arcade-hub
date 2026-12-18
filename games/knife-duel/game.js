@@ -15,22 +15,23 @@ const statusP1El = document.getElementById("status-p1");
 const statusP2El = document.getElementById("status-p2");
 const startBtn = document.getElementById("start-btn");
 const muteBtn = document.getElementById("mute-btn");
+const tabletopBtn = document.getElementById("tabletop-btn");
 const modeBtns = document.querySelectorAll(".mode-btn");
 
 const TARGET_WINS = 6;
 const CX = canvas.width / 2;
 const CY = canvas.height / 2;
 const WHEEL_R = 64;
-const MIN_ANGLE_GAP = 0.27; // Minimum radians between stuck knives
+const MIN_ANGLE_GAP = 0.27;
 
 let mode = "pvp"; // pvp | bot-easy | bot-pro
 let phase = "idle"; // idle | countdown | playing | over
 let wheelAngle = 0;
-let wheelSpeed = 0.018;
+let wheelSpeed = 0.011;
 let speedChangeTimer = 0;
 
-let stuckKnives = []; // { angle, player }
-let flyingKnives = []; // { player, x, y, vx, vy, rot, ricochet, alpha }
+let stuckKnives = [];
+let flyingKnives = [];
 let hits = { p1: 0, p2: 0 };
 let wins = { p1: 0, p2: 0 };
 let stunUntil = { p1: 0, p2: 0 };
@@ -74,7 +75,6 @@ function throwKnife(player, isBot = false) {
   const now = performance.now();
   if (now < stunUntil[player]) return;
 
-  // Prevent spamming more than 1 active flying knife per player at a time
   if (flyingKnives.some((k) => !k.ricochet && k.player === player)) return;
 
   const padEl = player === "p1" ? padP1 : padP2;
@@ -97,7 +97,6 @@ function throwKnife(player, isBot = false) {
 }
 
 function handleImpact(knife) {
-  // Entry angle on the wheel's perimeter: left hit = PI, right hit = 0
   const worldHitAngle = knife.player === "p1" ? Math.PI : 0;
   const localAngle = normalizeAngle(worldHitAngle - wheelAngle);
 
@@ -107,7 +106,6 @@ function handleImpact(knife) {
   const screenPt = getCanvasScreenPos(impactX, CY);
 
   if (hitExisting) {
-    // CLANG! Ricochet & stun for 750ms
     knife.ricochet = true;
     knife.vx = knife.player === "p1" ? -9 : 9;
     knife.vy = -8 - Math.random() * 4;
@@ -118,7 +116,6 @@ function handleImpact(knife) {
     GameFX.sparks(screenPt.x, screenPt.y, "#facc15", 10);
     GameFX.floatText(screenPt.x, screenPt.y - 12, "CLANG! STUNNED", "#f87171");
   } else {
-    // Clean stick!
     stuckKnives.push({ angle: localAngle, player: knife.player });
     knife.remove = true;
     hits[knife.player]++;
@@ -128,7 +125,6 @@ function handleImpact(knife) {
     GameFX.sparks(screenPt.x, screenPt.y, color, 8);
     GameFX.floatText(screenPt.x, screenPt.y - 12, "+1", color);
 
-    // Increase wheel challenge slightly on each stick
     const dir = wheelSpeed >= 0 ? 1 : -1;
     wheelSpeed = dir * Math.min(0.026, Math.abs(wheelSpeed) + 0.0012);
     updateHUD();
@@ -210,7 +206,6 @@ function drawKnife(x, y, rot, player, alpha = 1) {
   ctx.rotate(rot);
 
   const accent = player === "p1" ? "#38bdf8" : "#fb7185";
-  // Blade pointing right (+x)
   ctx.fillStyle = "#e2e8f0";
   ctx.beginPath();
   ctx.moveTo(22, 0);
@@ -219,11 +214,9 @@ function drawKnife(x, y, rot, player, alpha = 1) {
   ctx.closePath();
   ctx.fill();
 
-  // Guard
   ctx.fillStyle = "#facc15";
   ctx.fillRect(-3, -7, 4, 14);
 
-  // Colored handle
   ctx.fillStyle = accent;
   ctx.fillRect(-18, -3.5, 15, 7);
 
@@ -233,7 +226,6 @@ function drawKnife(x, y, rot, player, alpha = 1) {
 function loop(now) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Spin wheel & occasionally reverse direction during play
   if (phase === "playing") {
     wheelAngle = normalizeAngle(wheelAngle + wheelSpeed);
     if (now > speedChangeTimer && stuckKnives.length >= 3) {
@@ -241,7 +233,6 @@ function loop(now) {
       speedChangeTimer = now + 5000 + Math.random() * 3000;
     }
 
-    // Bot AI throwing logic
     if (mode !== "pvp" && now >= botNextThrow && now >= stunUntil.p2) {
       const localRight = normalizeAngle(0 - wheelAngle);
       const isSafe = !stuckKnives.some((sk) => angleDiff(sk.angle, localRight) < MIN_ANGLE_GAP + 0.08);
@@ -256,7 +247,6 @@ function loop(now) {
     wheelAngle = normalizeAngle(wheelAngle + 0.01);
   }
 
-  // Update pad stun indicators
   const p1Stunned = now < stunUntil.p1;
   const p2Stunned = now < stunUntil.p2;
   padP1.classList.toggle("stunned", p1Stunned);
@@ -264,7 +254,6 @@ function loop(now) {
   statusP1El.textContent = p1Stunned ? "STUNNED!" : "READY";
   statusP2El.textContent = p2Stunned ? "STUNNED!" : (mode === "pvp" ? "READY" : "AUTO");
 
-  // Update flying knives
   for (const k of flyingKnives) {
     if (k.ricochet) {
       k.x += k.vx;
@@ -282,7 +271,6 @@ function loop(now) {
   }
   flyingKnives = flyingKnives.filter((k) => !k.remove);
 
-  // Draw stuck knives behind wheel rim
   for (const sk of stuckKnives) {
     const a = sk.angle + wheelAngle;
     const kx = CX + Math.cos(a) * (WHEEL_R + 12);
@@ -290,12 +278,10 @@ function loop(now) {
     drawKnife(kx, ky, a + Math.PI, sk.player);
   }
 
-  // Draw spinning neon target wheel
   ctx.save();
   ctx.translate(CX, CY);
   ctx.rotate(wheelAngle);
 
-  // Outer wood/neon ring
   ctx.beginPath();
   ctx.arc(0, 0, WHEEL_R, 0, Math.PI * 2);
   ctx.fillStyle = "#78350f";
@@ -304,7 +290,6 @@ function loop(now) {
   ctx.strokeStyle = "#10b981";
   ctx.stroke();
 
-  // Inner wood rings
   ctx.beginPath();
   ctx.arc(0, 0, WHEEL_R - 14, 0, Math.PI * 2);
   ctx.fillStyle = "#b45309";
@@ -318,7 +303,6 @@ function loop(now) {
   ctx.strokeStyle = "#facc15";
   ctx.stroke();
 
-  // Rotation spokes so spin speed is visually obvious
   ctx.strokeStyle = "rgba(254, 240, 138, 0.35)";
   ctx.lineWidth = 3;
   for (let i = 0; i < 4; i++) {
@@ -330,12 +314,10 @@ function loop(now) {
   }
   ctx.restore();
 
-  // Draw flying & ricocheting knives
   for (const k of flyingKnives) {
     drawKnife(k.x, k.y, k.rot, k.player, k.alpha);
   }
 
-  // Draw waiting knives on left & right launch pads
   if (phase === "playing" || phase === "idle") {
     if (!p1Stunned) drawKnife(36, CY, 0, "p1", 0.9);
     if (!p2Stunned) drawKnife(canvas.width - 36, CY, Math.PI, "p2", 0.9);
@@ -350,6 +332,11 @@ function applyModeUI() {
   padP2Name.textContent = isBot ? (mode === "bot-pro" ? "PRO BOT 🔪" : "EASY BOT 🔪") : "THROW P2 🔪";
   padP2Key.textContent = isBot ? "Auto-Throwing..." : "TAP or Press [L]";
   padP2.classList.toggle("bot-locked", isBot);
+
+  const isPhone = window.innerWidth <= 650 || window.matchMedia("(pointer: coarse)").matches;
+  const autoSplit = isPhone && mode === "pvp";
+  document.body.classList.toggle("tabletop", autoSplit);
+  tabletopBtn?.classList.toggle("active", autoSplit);
 }
 
 padP1.addEventListener("pointerdown", (e) => { e.preventDefault(); throwKnife("p1"); });
@@ -390,8 +377,7 @@ muteBtn.addEventListener("click", () => {
   muteBtn.textContent = m ? "🔇" : "🔊";
 });
 
-const tabletopBtn = document.getElementById("tabletop-btn");
-tabletopBtn.addEventListener("click", () => {
+tabletopBtn?.addEventListener("click", () => {
   const on = document.body.classList.toggle("tabletop");
   tabletopBtn.classList.toggle("active", on);
   GameSound.click();

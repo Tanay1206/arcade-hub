@@ -14,6 +14,7 @@ const cpsP1El = document.getElementById("cps-p1");
 const cpsP2El = document.getElementById("cps-p2");
 const startBtn = document.getElementById("start-btn");
 const muteBtn = document.getElementById("mute-btn");
+const tabletopBtn = document.getElementById("tabletop-btn");
 const modeBtns = document.querySelectorAll(".mode-btn");
 
 const WIN_LIMIT = 100;
@@ -188,6 +189,11 @@ function applyModeUI() {
   padP2Name.textContent = isBot ? (mode === "bot-pro" ? "PRO BOT" : "EASY BOT") : "PLAYER 2";
   padP2Key.textContent = isBot ? "Auto-Pulling..." : "TAP or Press [L]";
   padP2.classList.toggle("bot-locked", isBot);
+
+  const isPhone = window.innerWidth <= 650 || window.matchMedia("(pointer: coarse)").matches;
+  const autoSplit = isPhone && mode === "pvp";
+  document.body.classList.toggle("tabletop", autoSplit);
+  tabletopBtn?.classList.toggle("active", autoSplit);
 }
 
 padP1.addEventListener("pointerdown", (e) => {
@@ -237,8 +243,7 @@ muteBtn.addEventListener("click", () => {
   muteBtn.textContent = m ? "🔇" : "🔊";
 });
 
-const tabletopBtn = document.getElementById("tabletop-btn");
-tabletopBtn.addEventListener("click", () => {
+tabletopBtn?.addEventListener("click", () => {
   const on = document.body.classList.toggle("tabletop");
   tabletopBtn.classList.toggle("active", on);
   GameSound.click();
