@@ -6,6 +6,7 @@
   <title>Crane Tower — ArcadePulse</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
   <link rel="stylesheet" href="style.css" />
+  <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
   <div class="shell">
@@ -13,7 +14,7 @@
       <a href="../../index.html" class="back-btn" id="hub-link">← Hub</a>
       <h1>🏗️ Crane Tower</h1>
       <div class="top-actions">
-        <button id="tabletop-btn" class="icon-btn" title="Mobile Split-Screen (180°)">📱</button>
+        <button id="tabletop-btn" class="icon-btn hidden" title="Mobile Split-Screen (180°)">📱</button>
         <button id="mute-btn" class="icon-btn" title="Toggle Sound">🔊</button>
       </div>
     </header>
@@ -24,18 +25,17 @@
       <button class="mode-btn" data-mode="bot">Vs Bot</button>
     </div>
 
-    <!-- Big Popping Coach Banner -->
     <div id="coach-banner" class="coach-banner" data-tone="info">
-      STACK AS HIGH AS YOU CAN! CROOKED DROPS MAKE THE TOWER SHAKE!
+      DROP PERFECTLY TO KEEP YOUR FULL WIDTH &amp; BUILD COMBO STREAKS!
     </div>
 
-    <!-- Scoreboard -->
-    <div class="scoreboard" id="scoreboard">
+    <div class="scoreboard">
       <div class="score p1">
         <span id="p1-label">Floors</span>: <strong id="floors-p1">0</strong>
         <span class="lives" id="lives-p1">❤️❤️❤️</span>
+        <span class="streak-pill hidden" id="streak-p1">🔥 x2</span>
       </div>
-      <div class="score p2" id="score-p2-box">
+      <div class="score p2 hidden" id="score-p2-box">
         <span id="p2-label">P2</span>: <strong id="floors-p2">0</strong>
         <span class="lives" id="lives-p2">❤️❤️❤️</span>
       </div>
@@ -44,32 +44,31 @@
       </div>
     </div>
 
-    <!-- 2D Construction Site Canvas -->
     <div class="arena" id="arena">
-      <canvas id="tower-canvas" width="480" height="380"></canvas>
+      <canvas id="tower-canvas" width="560" height="450"></canvas>
     </div>
 
-    <!-- Drop Pads (1 big pad in Solo, 2 split pads in PvP/Bot) -->
-    <div class="pads solo-pads" id="pads">
+    <div class="pads single-pad" id="pads">
       <button id="pad-p1" class="drop-pad p1-pad locked">
         <span class="pad-name" id="pad-p1-name">DROP FLOOR 🏗️</span>
-        <span class="pad-key" id="pad-p1-key">TAP or Press [A / SPACE]</span>
-        <span class="pad-status" id="status-p1">READY</span>
+        <span class="pad-key" id="pad-p1-key">TAP or [A / SPACE]</span>
       </button>
 
       <button id="pad-p2" class="drop-pad p2-pad locked hidden">
-        <span class="pad-name" id="pad-p2-name">DROP P2 🏗️</span>
-        <span class="pad-key" id="pad-p2-key">TAP or Press [L]</span>
-        <span class="pad-status" id="status-p2">READY</span>
+        <span class="pad-name">DROP P2 🏗️</span>
+        <span class="pad-key">TAP or [L]</span>
       </button>
     </div>
 
-    <button id="start-btn" class="primary-btn">▶ Start Game</button>
+    <div class="action-row">
+      <button id="start-btn" class="primary-btn">▶ Start Game</button>
+      <button id="share-btn" class="share-btn hidden">📤 Challenge Friend</button>
+    </div>
 
-    <!-- Solo Global Leaderboard -->
     <div id="solo-lb-wrap" class="solo-lb-wrap">
       <div class="player-row">
-        <input type="text" id="player-name" maxlength="14" autocomplete="nickname" placeholder="Enter your name for the leaderboard..." />
+        <input type="text" id="player-name" maxlength="14" autocomplete="nickname" placeholder="Player name..." />
+        <button id="rand-name-btn" class="rand-btn" title="Pick a random arcade name">🎲</button>
       </div>
       <section class="leaderboard">
         <h2 id="lb-heading">🌍 Global Top 10 Tallest Towers</h2>
@@ -82,6 +81,7 @@
   <script src="../../shared/sound.js"></script>
   <script src="../../shared/fx.js"></script>
   <script src="../../shared/leaderboard.js"></script>
+  <script src="../../shared/profile.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

@@ -3,42 +3,92 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ArcadePulse — Free Instant Online & 2-Player Games</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
-  <meta name="description" content="Play free instant browser games—Endless Tic-Tac-Toe, Reaction Roast Test, 2048 Neon Merge, and 2-Player PvP battles. Zero downloads." />
-  <meta property="og:title" content="ArcadePulse — Free Instant Online & 2-Player Games" />
-  <meta property="og:description" content="Play solo against smart bots, challenge friends on one device, and climb the global leaderboards." />
+  <title>ArcadePulse — Free Instant Browser &amp; 2-Player Games</title>
+  <meta name="description" content="Play fast, addictive solo and 2-player browser games instantly with zero downloads. Compete on global leaderboards on ArcadePulse!" />
+
+  <!-- Social Share / WhatsApp / Discord Preview Tags -->
+  <meta property="og:title" content="ArcadePulse — Instant Browser &amp; 2-Player Games" />
+  <meta property="og:description" content="No downloads. Play 2048 Neon, Crane Tower, Floppy Bird, Highway Racer, Tug-of-War &amp; more with global leaderboards!" />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#0b1120" />
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
   <link rel="stylesheet" href="hub.css" />
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
   <header class="navbar">
-    <div class="logo">⚡ ARCADE<span>PULSE</span></div>
-    <nav class="filter-pills">
+    <div class="nav-left">
+      <div class="logo">ARCADE<span>PULSE</span></div>
+    </div>
+
+    <nav class="filter-pills" aria-label="Game categories">
       <button class="pill active" data-filter="all">All Games</button>
-      <button class="pill" data-filter="solo">Solo &amp; Classic</button>
-      <button class="pill" data-filter="pvp">2-Player PvP</button>
+      <button class="pill" data-filter="solo">Solo</button>
+      <button class="pill" data-filter="pvp">2P PvP</button>
+      <button class="pill" data-filter="strategy">Strategy</button>
     </nav>
+
+    <div class="nav-right">
+      <button id="sound-btn" class="sound-btn" title="Toggle Home Music &amp; Game Sound">
+        <span id="sound-icon">🔊</span>
+        <span id="sound-text">Sound ON</span>
+      </button>
+    </div>
   </header>
 
   <main class="container">
-    <section class="hero">
-      <h1>Instant Browser Games. Zero Downloads.</h1>
-      <p>Play solo against smart bots, challenge friends on one device, and climb the leaderboards.</p>
+    <!-- Unified Player Profile & Coins Bar -->
+    <section class="profile-bar">
+      <div class="profile-id">
+        <span class="profile-avatar">🏆</span>
+        <div>
+          <div class="profile-label">LEADERBOARD TAG</div>
+          <div class="profile-name-row">
+            <strong id="profile-name" class="ap-lb-badge-name">Loading...</strong>
+            <button id="edit-name-btn" class="edit-tag-btn" type="button">Edit</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-stats">
+        <div class="p-stat">
+          <span class="p-stat-label">ARCADE COINS</span>
+          <span class="p-stat-val coin-text"><span id="profile-coins">0</span> 🪙</span>
+        </div>
+        <div class="p-stat">
+          <span class="p-stat-label">GAMES PLAYED</span>
+          <span class="p-stat-val"><span id="profile-plays">0</span> 🎮</span>
+        </div>
+      </div>
     </section>
 
-    <!-- Reserved Ad Slot (keeps layout shift = 0 when you add AdSense later) -->
-    <div class="ad-banner">Ad Space (728×90 / Responsive)</div>
+    <!-- Rotating Daily Challenge Banner -->
+    <section class="daily-banner" id="daily-banner">
+      <div class="daily-info">
+        <span class="daily-tag">🔥 TODAY'S DAILY CHALLENGE</span>
+        <h2 id="daily-title">Loading today's challenge...</h2>
+        <p id="daily-desc"></p>
+      </div>
+      <a id="daily-cta" href="#" class="daily-btn">Play Challenge →</a>
+    </section>
 
+    <section class="hero">
+      <h1>Play Instantly. Zero Downloads.</h1>
+      <p>Fast arcade classics, 180° split-screen 2-player duels, and live global leaderboards.</p>
+    </section>
+
+    <!-- Game Cards Grid -->
     <section id="game-grid" class="game-grid"></section>
   </main>
 
   <footer class="footer">
-    <p>© 2026 ArcadePulse • Built for fast play on desktop &amp; mobile</p>
+    <p>ArcadePulse • Built for instant fun on desktop &amp; mobile</p>
   </footer>
 
+  <script src="shared/platform.js"></script>
+  <script src="shared/sound.js"></script>
+  <script src="shared/profile.js"></script>
   <script src="hub.js"></script>
 </body>
 </html>

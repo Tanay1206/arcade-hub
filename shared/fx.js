@@ -237,5 +237,62 @@ window.GameFX = (() => {
     });
   });
 
+  // Automatic "Confirm Restart" modal for mid-game New Game / Restart buttons
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn || btn.disabled) return;
+
+    // Allow the confirmed click to pass straight through
+    if (btn.dataset.confirmedRestart === "1") {
+      delete btn.dataset.confirmedRestart;
+      return;
+    }
+
+    const label = (btn.textContent || "").toLowerCase();
+    const isMidGameReset =
+      label.includes("restart") ||
+      label.includes("new game") ||
+      label.includes("new round");
+
+    if (!isMidGameReset) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    window.GameSound?.click();
+
+    if (document.getElementById("ap-restart-modal")) return;
+
+    const modal = document.createElement("div");
+    modal.id = "ap-restart-modal";
+    Object.assign(modal.style, {
+      position: "fixed", inset: "0", zIndex: "10000",
+      background: "rgba(11, 17, 32, 0.82)", backdropFilter: "blur(4px)",
+      display: "flex", alignItems: "center", justifyContent: "center", padding: "16px"
+    });
+
+    modal.innerHTML = `
+      <div style="background:#131c31;border:2px solid #334155;border-radius:18px;padding:22px;max-width:320px;width:100%;text-align:center;color:#f8fafc;box-shadow:0 20px 45px rgba(0,0,0,0.6);font-family:system-ui,sans-serif;">
+        <div style="font-size:30px;margin-bottom:6px;">↻</div>
+        <h3 style="font-size:18px;margin-bottom:6px;">Restart Game?</h3>
+        <p style="font-size:13px;color:#94a3b8;margin-bottom:18px;">Are you sure? Your current match progress will be lost.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <button id="ap-cancel-reset" style="padding:10px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-weight:800;cursor:pointer;">Keep Playing</button>
+          <button id="ap-confirm-reset" style="padding:10px;border-radius:10px;border:none;background:#f59e0b;color:#1c1917;font-weight:900;cursor:pointer;">Yes, Restart</button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+    modal.querySelector("#ap-cancel-reset").addEventListener("click", () => {
+      window.GameSound?.click();
+      modal.remove();
+    });
+    modal.querySelector("#ap-confirm-reset").addEventListener("click", () => {
+      modal.remove();
+      btn.dataset.confirmedRestart = "1";
+      btn.click();
+    });
+  }, true);
+
   return { shake, popBanner, floatText, sparks, confetti, countdown };
 })();

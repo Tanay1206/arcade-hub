@@ -6,6 +6,7 @@
   <title>Highway Coin Racer — ArcadePulse</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
   <link rel="stylesheet" href="style.css" />
+  <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
   <div class="shell">
@@ -15,15 +16,14 @@
       <button id="mute-btn" class="icon-btn" title="Toggle Sound">🔊</button>
     </header>
 
-    <!-- Big Popping Coach Banner -->
-    <div id="coach-banner" class="coach-banner" data-tone="info">
-      USE [← / →] OR TAP LEFT / RIGHT TO DODGE TRAFFIC &amp; GRAB COINS!
-    </div>
-
     <div class="hud">
       <div class="stat-box">
         <span class="stat-label">SCORE</span>
         <span id="score" class="stat-val">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">SPEED</span>
+        <span id="speed-val" class="stat-val speed-val">90 <small>KM/H</small></span>
       </div>
       <div class="stat-box">
         <span class="stat-label">COINS 🪙</span>
@@ -31,29 +31,29 @@
       </div>
       <div class="stat-box">
         <span class="stat-label">BEST</span>
-        <span id="best" class="stat-val">0</span>
+        <span id="best" class="stat-val best-val">0</span>
       </div>
     </div>
 
-    <!-- 60fps Highway Canvas -->
     <div class="road-wrap" id="road-wrap">
-      <canvas id="road-canvas" width="360" height="480"></canvas>
+      <canvas id="road-canvas" width="440" height="560"></canvas>
+      <div id="streak-pill" class="streak-pill hidden">🔥 NEAR MISS x2</div>
 
-      <!-- Start / Game Over Overlay -->
       <div id="overlay" class="overlay">
         <h2 id="overlay-title">🏎️ Highway Racer</h2>
-        <p id="overlay-sub">Dodge traffic, collect coins, and unlock supercars!</p>
-        <button id="start-btn" class="primary-btn">▶ Start Race</button>
+        <p id="overlay-sub">Use [← / →], swipe, or tap buttons to weave through night traffic &amp; collect coins!</p>
+        <div class="overlay-btns">
+          <button id="start-btn" class="primary-btn">▶ Start Engine</button>
+          <button id="share-btn" class="share-btn hidden">📤 Challenge Friend</button>
+        </div>
       </div>
     </div>
 
-    <!-- Mobile / Quick Steer Buttons -->
     <div class="steer-pads">
-      <button id="btn-left" class="steer-btn">◀ LEFT [A / ←]</button>
-      <button id="btn-right" class="steer-btn">RIGHT [D / →] ▶</button>
+      <button id="btn-left" class="steer-btn">◀ LEFT</button>
+      <button id="btn-right" class="steer-btn">RIGHT ▶</button>
     </div>
 
-    <!-- Car Upgrade Garage -->
     <section class="garage">
       <div class="garage-head">
         <h2>🔧 Supercar Garage</h2>
@@ -63,7 +63,7 @@
     </section>
 
     <div class="player-row">
-      <input type="text" id="player-name" maxlength="14" autocomplete="nickname" placeholder="Enter your name for the leaderboard..." />
+      <input type="text" id="player-name" maxlength="14" autocomplete="nickname" placeholder="Player name..." />
     </div>
 
     <section class="leaderboard">
@@ -76,6 +76,7 @@
   <script src="../../shared/sound.js"></script>
   <script src="../../shared/fx.js"></script>
   <script src="../../shared/leaderboard.js"></script>
+  <script src="../../shared/profile.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

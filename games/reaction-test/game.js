@@ -1,7 +1,7 @@
 const pad = document.getElementById("pad");
 const padTitle = document.getElementById("pad-title");
 const padSub = document.getElementById("pad-sub");
-const roastBox = document.getElementById("roast-box");
+const ratingBox = document.getElementById("rating-box");
 const coachBanner = document.getElementById("coach-banner");
 const nameInput = document.getElementById("player-name");
 const lbList = document.getElementById("lb-list");
@@ -13,7 +13,6 @@ const LB_KEY = "arcadepulse_reaction_lb";
 let phase = "idle"; // idle | wait | go | result
 let waitTimer = null;
 let greenTime = 0;
-let currentTopRows = [];
 
 function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, (c) => ({
@@ -21,13 +20,13 @@ function escapeHtml(str) {
   }[c]));
 }
 
-function getRoast(ms) {
-  if (ms < 100) return "🤖 Impossible! That was 100% a fluke or you're a literal robot.";
-  if (ms < 165) return "⚡ Esports Demon! Are you drinking pure caffeine?";
-  if (ms < 230) return "🔥 Super sharp! Faster than 85% of humans.";
-  if (ms < 320) return "👍 Solid average. Respectable, not legendary.";
-  if (ms < 450) return "🐢 That was slow... did you blink?";
-  return "🦥 Wake up! A snail could have beaten that score.";
+function getRating(ms) {
+  if (ms < 100) return "🤖 Unreal! Sub-100ms reflex.";
+  if (ms < 165) return "⚡ Pro Esports Reflex!";
+  if (ms < 230) return "🔥 Very Fast — top 15% of players.";
+  if (ms < 320) return "👍 Solid average reflex.";
+  if (ms < 450) return "🐢 A little slow — try again!";
+  return "🦥 Way too slow — lock in!";
 }
 
 function renderScoreList(rows) {
@@ -39,47 +38,27 @@ function renderScoreList(rows) {
 }
 
 async function loadLeaderboard() {
-  lbList.innerHTML = `<li><span>Loading leaderboard...</span></li>`;
   const globalRows = await window.GlobalLeaderboard?.getTop(GAME_ID, { ascending: true, limit: 10 });
-
   if (globalRows) {
-    currentTopRows = globalRows;
     lbHeading.textContent = "🌍 Global Top 10 Reflexes";
     renderScoreList(globalRows);
   } else {
-    currentTopRows = GamePlatform.storage.get(LB_KEY, []);
     lbHeading.textContent = "🏆 Top 10 Reflexes (Local)";
-    renderScoreList(currentTopRows);
+    renderScoreList(GamePlatform.storage.get(LB_KEY, []));
   }
-}
-
-function isTopTenScore(ms) {
-  if (currentTopRows.length < 10) return true;
-  const worstTop = currentTopRows[currentTopRows.length - 1];
-  const worstVal = Number(worstTop?.score ?? worstTop?.ms ?? Infinity);
-  return ms < worstVal;
 }
 
 async function saveScore(ms) {
   const name = (nameInput.value.trim() || "Anonymous").slice(0, 14);
   GamePlatform.storage.set("arcadepulse_player", name);
 
-  // Always save locally as backup
   const localScores = GamePlatform.storage.get(LB_KEY, []);
   localScores.push({ name, ms });
   localScores.sort((a, b) => a.ms - b.ms);
   GamePlatform.storage.set(LB_KEY, localScores.slice(0, 10));
 
-  // Push to Supabase Global Leaderboard
   await window.GlobalLeaderboard?.submit(GAME_ID, name, ms);
   await loadLeaderboard();
-}
-
-function getFxCoords(e) {
-  const rect = pad.getBoundingClientRect();
-  const x = e && e.clientX ? e.clientX : rect.left + rect.width / 2;
-  const y = e && e.clientY ? e.clientY : rect.top + rect.height / 2;
-  return { x, y };
 }
 
 function startHold(e) {
@@ -89,9 +68,8 @@ function startHold(e) {
   phase = "wait";
   pad.className = "pad wait";
   padTitle.textContent = "WAIT FOR GREEN...";
-  padSub.textContent = "Keep holding! Do NOT let go yet.";
-  roastBox.classList.add("hidden");
-  GameFX.popBanner(coachBanner, "HOLD STEADY... WAIT FOR THE GREEN FLASH!", "warn");
+  padSub.textContent = "Keep holding! Release as soon as it turns green.";
+  ratingBox.classList.add("hidden");
   GameSound.click();
   GamePlatform.gameplayStart();
 
@@ -100,68 +78,35 @@ function startHold(e) {
     phase = "go";
     greenTime = performance.now();
     pad.className = "pad go";
-    padTitle.textContent = "RELEASE NOW! ⚡";
+    padTitle.textContent = "RELEASE NOW!";
     padSub.textContent = "LET GO!";
-    GameFX.popBanner(coachBanner, "⚡ GREEN!! RELEASE RIGHT NOW!!", "go");
     GameSound.go();
   }, delay);
 }
 
 function endHold(e) {
-  if (phase !== "wait" && phase !== "go") return;
   e.preventDefault();
-  const { x, y } = getFxCoords(e);
-
   if (phase === "wait") {
     clearTimeout(waitTimer);
     phase = "idle";
     pad.className = "pad early";
     padTitle.textContent = "TOO EARLY! 🚩";
-    padSub.textContent = "Nice try, cheater. Press & hold again to retry.";
-    roastBox.classList.add("hidden");
-    GameFX.popBanner(coachBanner, "🚩 FALSE START! WAIT FOR GREEN BEFORE RELEASING!", "lose");
-    GameFX.shake(pad);
-    GameFX.sparks(x, y, "#ef4444", 10);
-    GameFX.floatText(x, y - 10, "TOO EARLY!", "#f87171");
+    padSub.textContent = "Wait for green! Press & hold again to retry.";
+    ratingBox.classList.add("hidden");
     GameSound.fail();
+    GameFX.shake(pad);
+    GameFX.popBanner(coachBanner, "FALSE START! HOLD UNTIL IT TURNS GREEN.", "lose");
     GamePlatform.gameplayStop();
   } else if (phase === "go") {
     const ms = Math.round(performance.now() - greenTime);
-    const madeTop10 = isTopTenScore(ms);
-
     phase = "result";
     pad.className = "pad result";
     padTitle.textContent = `${ms} ms`;
-    padSub.textContent = "Press & hold anywhere on the pad to try again";
-    roastBox.textContent = getRoast(ms);
-    roastBox.classList.remove("hidden");
+    padSub.textContent = "Press & hold anywhere to try again";
+    ratingBox.textContent = getRating(ms);
+    ratingBox.classList.remove("hidden");
+    GameSound.pop();
     GamePlatform.gameplayStop();
-
-    if (ms < 220) {
-      // Electric double spark burst for lightning reflexes
-      GameFX.sparks(x, y, "#38bdf8", 12);
-      GameFX.sparks(x, y, "#facc15", 8);
-      GameFX.floatText(x, y - 12, `⚡ ${ms} ms!`, "#facc15");
-      GameFX.shake(pad);
-    } else {
-      GameFX.sparks(x, y, "#34d399", 8);
-      GameFX.floatText(x, y - 12, `${ms} ms`, "#34d399");
-    }
-
-    if (madeTop10) {
-      GameFX.popBanner(coachBanner, `🏆 GLOBAL TOP 10 REFLEX! (${ms} ms)`, "win");
-      GameFX.confetti();
-      GameSound.win();
-      GamePlatform.happyTime();
-    } else if (ms < 220) {
-      GameFX.popBanner(coachBanner, `⚡ LIGHTNING FAST: ${ms} ms! PRESS & HOLD TO BEAT IT!`, "win");
-      GameSound.win();
-      GamePlatform.happyTime();
-    } else {
-      GameFX.popBanner(coachBanner, `RESULT: ${ms} ms — PRESS & HOLD AGAIN TO GO FASTER!`, "info");
-      GameSound.pop();
-    }
-
     saveScore(ms);
   }
 }
@@ -182,6 +127,5 @@ GamePlatform.init().then((provider) => {
   if (provider !== "web") document.getElementById("hub-link").style.display = "none";
   nameInput.value = GamePlatform.storage.get("arcadepulse_player", "");
   muteBtn.textContent = GameSound.isMuted() ? "🔇" : "🔊";
-  GameFX.popBanner(coachBanner, "PRESS & HOLD THE PAD — RELEASE THE INSTANT IT TURNS GREEN!", "info");
   loadLeaderboard();
 });
