@@ -1,91 +1,80 @@
 window.GameFX = (() => {
-  // Inject shared animation keyframes once
-  if (!document.getElementById("arcadepulse-fx-styles")) {
-    const style = document.createElement("style");
-    style.id = "arcadepulse-fx-styles";
-    style.textContent = `
-      @keyframes apShake {
-        0%, 100% { transform: translate(0, 0); }
-        25% { transform: translate(-4px, 2px); }
-        50% { transform: translate(4px, -2px); }
-        75% { transform: translate(-2px, -2px); }
-      }
-      @keyframes apCountPop {
-        0% { transform: scale(0.35); opacity: 0; }
-        45% { transform: scale(1.22); opacity: 1; }
-        100% { transform: scale(1); opacity: 1; }
-      }
-      @keyframes apFloatUp {
-        0% { transform: translate(-50%, 0) scale(0.85); opacity: 1; }
-        100% { transform: translate(-50%, -44px) scale(1.15); opacity: 0; }
-      }
-      @keyframes apBannerPop {
-        0% { transform: scale(1); }
-        40% { transform: scale(1.07); filter: brightness(1.25); }
-        100% { transform: scale(1); filter: brightness(1); }
-      }
-      .ap-shake { animation: apShake 0.18s ease; }
-      .ap-banner-pop { animation: apBannerPop 0.36s cubic-bezier(0.2, 0.9, 0.3, 1); }
-
-      .ap-countdown-overlay {
-        position: fixed; inset: 0; z-index: 9999;
-        background: rgba(11, 17, 32, 0.78); backdrop-filter: blur(4px);
-        display: flex; align-items: center; justify-content: center;
-        pointer-events: all; user-select: none;
-      }
-      .ap-countdown-num {
-        font-size: clamp(76px, 18vw, 130px); font-weight: 900;
-        color: #34d399; text-shadow: 0 0 36px rgba(16, 185, 129, 0.85);
-        animation: apCountPop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
-      }
-      .ap-countdown-num.go {
-        color: #facc15; text-shadow: 0 0 42px rgba(250, 204, 21, 0.9);
-      }
-      .ap-float-text {
-        position: fixed; z-index: 9998; pointer-events: none;
-        font-weight: 900; font-size: 18px; letter-spacing: 0.5px;
-        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
-        animation: apFloatUp 0.65s ease-out forwards;
-      }
-    `;
-    document.head.appendChild(style);
-  }
-
-  function shake(el) {
-    if (!el) return;
-    el.classList.remove("ap-shake");
-    void el.offsetWidth;
-    el.classList.add("ap-shake");
+  function shake(el, intensity = 6, duration = 260) {
+    if (!el || typeof el.animate !== "function") return;
+    try {
+      el.animate(
+        [
+          { transform: "translateX(0px)" },
+          { transform: `translateX(-${intensity}px)` },
+          { transform: `translateX(${intensity}px)` },
+          { transform: `translateX(-${Math.round(intensity * 0.6)}px)` },
+          { transform: `translateX(${Math.round(intensity * 0.6)}px)` },
+          { transform: "translateX(0px)" }
+        ],
+        { duration, easing: "ease-out" }
+      );
+    } catch {}
   }
 
   function popBanner(el, text, tone = "info") {
     if (!el) return;
-    if (text !== undefined) el.textContent = text;
+    el.textContent = text;
     el.dataset.tone = tone;
-    el.classList.remove("ap-banner-pop");
-    void el.offsetWidth;
-    el.classList.add("ap-banner-pop");
+    if (typeof el.animate === "function") {
+      try {
+        el.animate(
+          [
+            { transform: "scale(0.95)", opacity: 0.85 },
+            { transform: "scale(1.03)", opacity: 1 },
+            { transform: "scale(1)", opacity: 1 }
+          ],
+          { duration: 220, easing: "ease-out" }
+        );
+      } catch {}
+    }
   }
 
-  function floatText(x, y, text, color = "#34d399") {
-    const node = document.createElement("div");
-    node.className = "ap-float-text";
-    node.textContent = text;
-    node.style.left = `${x}px`;
-    node.style.top = `${y}px`;
-    node.style.color = color;
-    document.body.appendChild(node);
-    setTimeout(() => node.remove(), 660);
+  function floatText(x, y, text, color = "#facc15") {
+    const el = document.createElement("div");
+    el.textContent = text;
+    Object.assign(el.style, {
+      position: "fixed",
+      left: `${x}px`,
+      top: `${y}px`,
+      transform: "translate(-50%, -50%)",
+      color,
+      fontWeight: "900",
+      fontSize: "15px",
+      textShadow: "0 2px 8px rgba(0,0,0,0.8)",
+      pointerEvents: "none",
+      zIndex: "9998",
+      whiteSpace: "nowrap",
+      fontFamily: "system-ui, -apple-system, sans-serif"
+    });
+    document.body.appendChild(el);
+    if (typeof el.animate === "function") {
+      const anim = el.animate(
+        [
+          { transform: "translate(-50%, -50%) scale(0.85)", opacity: 1 },
+          { transform: "translate(-50%, -140%) scale(1.12)", opacity: 1, offset: 0.6 },
+          { transform: "translate(-50%, -190%) scale(1)", opacity: 0 }
+        ],
+        { duration: 850, easing: "ease-out", fill: "forwards" }
+      );
+      anim.onfinish = () => el.remove();
+      setTimeout(() => el.remove(), 950);
+    } else {
+      setTimeout(() => el.remove(), 800);
+    }
   }
 
   function sparks(x, y, color = "#38bdf8", count = 8) {
     for (let i = 0; i < count; i++) {
-      const p = document.createElement("div");
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-      const dist = 24 + Math.random() * 28;
-      const size = 5 + Math.random() * 4;
-
-      Object.assign(p.style, {
+      const dot = document.createElement("div");
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const dist = 24 + Math.random() * 34;
+      const size = 4 + Math.random() * 4;
+      Object.assign(dot.style, {
         position: "fixed",
         left: `${x}px`,
         top: `${y}px`,
@@ -93,206 +82,274 @@ window.GameFX = (() => {
         height: `${size}px`,
         borderRadius: "50%",
         background: color,
-        boxShadow: `0 0 8px ${color}`,
         pointerEvents: "none",
-        zIndex: "9997"
+        zIndex: "9997",
+        transform: "translate(-50%, -50%)"
       });
-      document.body.appendChild(p);
-
-      const anim = p.animate(
-        [
-          { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
-          { transform: `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px) scale(0.2)`, opacity: 0 }
-        ],
-        { duration: 320 + Math.random() * 120, easing: "ease-out" }
-      );
-      anim.onfinish = () => p.remove();
+      document.body.appendChild(dot);
+      if (typeof dot.animate === "function") {
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist;
+        const anim = dot.animate(
+          [
+            { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
+            { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.2)`, opacity: 0 }
+          ],
+          { duration: 380 + Math.random() * 140, easing: "ease-out", fill: "forwards" }
+        );
+        anim.onfinish = () => dot.remove();
+        setTimeout(() => dot.remove(), 600);
+      } else {
+        setTimeout(() => dot.remove(), 400);
+      }
     }
   }
 
-  function confetti(durationMs = 2200) {
-    const canvas = document.createElement("canvas");
-    Object.assign(canvas.style, {
+  function confetti(duration = 2000) {
+    const colors = ["#38bdf8", "#10b981", "#facc15", "#fb7185", "#a855f7", "#f97316"];
+    for (let i = 0; i < 48; i++) {
+      const piece = document.createElement("div");
+      const startX = Math.random() * window.innerWidth;
+      const driftX = (Math.random() - 0.5) * 180;
+      const fallY = window.innerHeight + 60;
+      const rot = (Math.random() - 0.5) * 720;
+      const delay = Math.random() * 260;
+      Object.assign(piece.style, {
+        position: "fixed",
+        left: `${startX}px`,
+        top: "-16px",
+        width: `${7 + Math.random() * 6}px`,
+        height: `${10 + Math.random() * 6}px`,
+        borderRadius: "2px",
+        background: colors[i % colors.length],
+        pointerEvents: "none",
+        zIndex: "9999"
+      });
+      document.body.appendChild(piece);
+      if (typeof piece.animate === "function") {
+        const anim = piece.animate(
+          [
+            { transform: "translate(0, 0) rotate(0deg)", opacity: 1 },
+            { transform: `translate(${driftX}px, ${fallY}px) rotate(${rot}deg)`, opacity: 0.2 }
+          ],
+          {
+            duration: Math.max(900, duration * (0.7 + Math.random() * 0.5)),
+            delay,
+            easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+            fill: "forwards"
+          }
+        );
+        anim.onfinish = () => piece.remove();
+        setTimeout(() => piece.remove(), duration + delay + 800);
+      } else {
+        setTimeout(() => piece.remove(), duration);
+      }
+    }
+  }
+
+  function countdown(onDone) {
+    document.getElementById("ap-countdown-overlay")?.remove();
+    const overlay = document.createElement("div");
+    overlay.id = "ap-countdown-overlay";
+    Object.assign(overlay.style, {
       position: "fixed",
       inset: "0",
-      width: "100vw",
-      height: "100vh",
+      background: "rgba(2, 6, 23, 0.55)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      zIndex: "9996",
       pointerEvents: "none",
-      zIndex: "9996"
+      fontFamily: "system-ui, -apple-system, sans-serif"
     });
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-    document.body.appendChild(canvas);
-
-    const ctx = canvas.getContext("2d");
-    const colors = ["#10b981", "#38bdf8", "#fb7185", "#facc15", "#c084fc", "#f97316"];
-    const pieces = Array.from({ length: 110 }, () => ({
-      x: canvas.width * (0.2 + Math.random() * 0.6),
-      y: canvas.height * 0.35,
-      vx: (Math.random() - 0.5) * 14,
-      vy: -6 - Math.random() * 11,
-      w: 6 + Math.random() * 6,
-      h: 4 + Math.random() * 4,
-      rot: Math.random() * Math.PI * 2,
-      vrot: (Math.random() - 0.5) * 0.25,
-      color: colors[Math.floor(Math.random() * colors.length)]
-    }));
-
-    const start = performance.now();
-    function frame(now) {
-      const elapsed = now - start;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      pieces.forEach((p) => {
-        p.vy += 0.34;
-        p.x += p.vx;
-        p.y += p.vy;
-        p.rot += p.vrot;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.globalAlpha = Math.max(0, 1 - elapsed / durationMs);
-        ctx.fillStyle = p.color;
-        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-        ctx.restore();
-      });
-
-      if (elapsed < durationMs) requestAnimationFrame(frame);
-      else canvas.remove();
-    }
-    requestAnimationFrame(frame);
-  }
-
-  function countdown(onGo) {
-    const overlay = document.createElement("div");
-    overlay.className = "ap-countdown-overlay";
     const num = document.createElement("div");
-    num.className = "ap-countdown-num";
+    Object.assign(num.style, {
+      fontSize: "clamp(64px, 18vw, 110px)",
+      fontWeight: "900",
+      color: "#facc15",
+      textShadow: "0 8px 30px rgba(0,0,0,0.7)"
+    });
     overlay.appendChild(num);
     document.body.appendChild(overlay);
 
     const steps = ["3", "2", "1", "GO!"];
     let idx = 0;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      overlay.remove();
+      try { onDone?.(); } catch {}
+    };
 
-    function tick() {
+    const showStep = () => {
+      if (idx >= steps.length) {
+        finish();
+        return;
+      }
       const label = steps[idx];
       num.textContent = label;
-      num.className = `ap-countdown-num${label === "GO!" ? " go" : ""}`;
-      // Restart pop animation
-      num.style.animation = "none";
-      void num.offsetWidth;
-      num.style.animation = "";
-
+      num.style.color = label === "GO!" ? "#34d399" : "#facc15";
       if (label === "GO!") {
-        window.GameSound?.whistle();
-        setTimeout(() => {
-          overlay.remove();
-          onGo?.();
-        }, 420);
+        window.GameSound?.whistle ? window.GameSound.whistle() : window.GameSound?.go?.();
       } else {
-        window.GameSound?.countdown();
-        idx++;
-        setTimeout(tick, 680);
+        window.GameSound?.countdown?.();
       }
-    }
-    tick();
+      if (typeof num.animate === "function") {
+        try {
+          num.animate(
+            [
+              { transform: "scale(1.5)", opacity: 0.2 },
+              { transform: "scale(1)", opacity: 1, offset: 0.35 },
+              { transform: "scale(0.85)", opacity: 0.9 }
+            ],
+            { duration: 600, easing: "ease-out" }
+          );
+        } catch {}
+      }
+      idx++;
+      setTimeout(showStep, label === "GO!" ? 420 : 650);
+    };
+    showStep();
   }
 
-  // Automatic "Confirm Quit" modal whenever #hub-link is clicked in any game
-  document.addEventListener("click", (e) => {
-    const link = e.target.closest("#hub-link");
-    if (!link) return;
-    e.preventDefault();
-    window.GameSound?.click();
+  // Confirm Restart modal for mid-game New Game / Restart / New Round buttons
+  document.addEventListener(
+    "click",
+    (e) => {
+      // Fix: never intercept clicks inside our own confirmation modals
+      if (e.target.closest("#ap-restart-modal") || e.target.closest("#ap-quit-modal")) {
+        return;
+      }
 
-    if (document.getElementById("ap-quit-modal")) return;
+      const btn = e.target.closest("button");
+      if (!btn || btn.disabled) return;
+      if (btn.id === "ap-confirm-reset" || btn.id === "ap-cancel-reset") return;
 
-    const modal = document.createElement("div");
-    modal.id = "ap-quit-modal";
-    Object.assign(modal.style, {
-      position: "fixed", inset: "0", zIndex: "10000",
-      background: "rgba(11, 17, 32, 0.82)", backdropFilter: "blur(4px)",
-      display: "flex", alignItems: "center", justifyContent: "center", padding: "16px"
-    });
+      // Allow the confirmed synthetic click to pass straight through
+      if (btn.dataset.confirmedRestart === "1") {
+        delete btn.dataset.confirmedRestart;
+        return;
+      }
 
-    modal.innerHTML = `
-      <div style="background:#131c31;border:2px solid #334155;border-radius:18px;padding:22px;max-width:320px;width:100%;text-align:center;color:#f8fafc;box-shadow:0 20px 45px rgba(0,0,0,0.6);font-family:system-ui,sans-serif;">
-        <div style="font-size:30px;margin-bottom:6px;">🚪</div>
-        <h3 style="font-size:18px;margin-bottom:6px;">Quit to Hub?</h3>
-        <p style="font-size:13px;color:#94a3b8;margin-bottom:18px;">Are you sure you want to leave? Your current match progress will be lost.</p>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-          <button id="ap-stay-btn" style="padding:10px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-weight:800;cursor:pointer;">Keep Playing</button>
-          <button id="ap-quit-btn" style="padding:10px;border-radius:10px;border:none;background:#ef4444;color:#ffffff;font-weight:900;cursor:pointer;">Yes, Quit</button>
+      const label = (btn.textContent || "").toLowerCase();
+      const isMidGameReset =
+        label.includes("restart") ||
+        label.includes("new game") ||
+        label.includes("new round");
+
+      if (!isMidGameReset) return;
+
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.GameSound?.click?.();
+
+      document.getElementById("ap-restart-modal")?.remove();
+
+      const modal = document.createElement("div");
+      modal.id = "ap-restart-modal";
+      Object.assign(modal.style, {
+        position: "fixed",
+        inset: "0",
+        zIndex: "10000",
+        background: "rgba(11, 17, 32, 0.82)",
+        backdropFilter: "blur(4px)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "16px"
+      });
+
+      modal.innerHTML = `
+        <div style="background:#131c31;border:2px solid #334155;border-radius:18px;padding:22px;max-width:320px;width:100%;text-align:center;color:#f8fafc;box-shadow:0 20px 45px rgba(0,0,0,0.6);font-family:system-ui,-apple-system,sans-serif;">
+          <div style="font-size:30px;margin-bottom:6px;">↻</div>
+          <h3 style="font-size:18px;margin-bottom:6px;">Restart Game?</h3>
+          <p style="font-size:13px;color:#94a3b8;margin-bottom:18px;">Are you sure? Your current match progress will be lost.</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <button id="ap-cancel-reset" type="button" style="padding:10px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-weight:800;cursor:pointer;">Keep Playing</button>
+            <button id="ap-confirm-reset" type="button" style="padding:10px;border-radius:10px;border:none;background:#f59e0b;color:#1c1917;font-weight:900;cursor:pointer;">Yes, Restart</button>
+          </div>
         </div>
-      </div>
-    `;
+      `;
 
-    document.body.appendChild(modal);
-    modal.querySelector("#ap-stay-btn").addEventListener("click", () => {
-      window.GameSound?.click();
-      modal.remove();
-    });
-    modal.querySelector("#ap-quit-btn").addEventListener("click", () => {
-      window.location.href = link.href;
-    });
-  });
+      const closeModal = () => {
+        document.removeEventListener("keydown", onEsc);
+        modal.remove();
+      };
+      const onEsc = (ev) => {
+        if (ev.key === "Escape") closeModal();
+      };
 
-  // Automatic "Confirm Restart" modal for mid-game New Game / Restart buttons
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("button");
-    if (!btn || btn.disabled) return;
+      document.body.appendChild(modal);
+      document.addEventListener("keydown", onEsc);
 
-    // Allow the confirmed click to pass straight through
-    if (btn.dataset.confirmedRestart === "1") {
-      delete btn.dataset.confirmedRestart;
-      return;
-    }
+      modal.querySelector("#ap-cancel-reset").addEventListener("click", () => {
+        window.GameSound?.click?.();
+        closeModal();
+      });
+      modal.querySelector("#ap-confirm-reset").addEventListener("click", () => {
+        closeModal();
+        btn.dataset.confirmedRestart = "1";
+        btn.click();
+      });
+    },
+    true
+  );
 
-    const label = (btn.textContent || "").toLowerCase();
-    const isMidGameReset =
-      label.includes("restart") ||
-      label.includes("new game") ||
-      label.includes("new round");
+  // Confirm Quit modal for standalone web only (skipped on portals)
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (e.target.closest("#ap-quit-modal") || e.target.closest("#ap-restart-modal")) return;
+      const link = e.target.closest("a#hub-link");
+      if (!link) return;
+      if (window.GamePlatform?.getProvider?.() && window.GamePlatform.getProvider() !== "web") return;
 
-    if (!isMidGameReset) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.GameSound?.click?.();
 
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    window.GameSound?.click();
+      const href = link.getAttribute("href");
+      document.getElementById("ap-quit-modal")?.remove();
 
-    if (document.getElementById("ap-restart-modal")) return;
+      const modal = document.createElement("div");
+      modal.id = "ap-quit-modal";
+      Object.assign(modal.style, {
+        position: "fixed",
+        inset: "0",
+        zIndex: "10000",
+        background: "rgba(11, 17, 32, 0.82)",
+        backdropFilter: "blur(4px)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "16px"
+      });
 
-    const modal = document.createElement("div");
-    modal.id = "ap-restart-modal";
-    Object.assign(modal.style, {
-      position: "fixed", inset: "0", zIndex: "10000",
-      background: "rgba(11, 17, 32, 0.82)", backdropFilter: "blur(4px)",
-      display: "flex", alignItems: "center", justifyContent: "center", padding: "16px"
-    });
-
-    modal.innerHTML = `
-      <div style="background:#131c31;border:2px solid #334155;border-radius:18px;padding:22px;max-width:320px;width:100%;text-align:center;color:#f8fafc;box-shadow:0 20px 45px rgba(0,0,0,0.6);font-family:system-ui,sans-serif;">
-        <div style="font-size:30px;margin-bottom:6px;">↻</div>
-        <h3 style="font-size:18px;margin-bottom:6px;">Restart Game?</h3>
-        <p style="font-size:13px;color:#94a3b8;margin-bottom:18px;">Are you sure? Your current match progress will be lost.</p>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-          <button id="ap-cancel-reset" style="padding:10px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-weight:800;cursor:pointer;">Keep Playing</button>
-          <button id="ap-confirm-reset" style="padding:10px;border-radius:10px;border:none;background:#f59e0b;color:#1c1917;font-weight:900;cursor:pointer;">Yes, Restart</button>
+      modal.innerHTML = `
+        <div style="background:#131c31;border:2px solid #334155;border-radius:18px;padding:22px;max-width:320px;width:100%;text-align:center;color:#f8fafc;box-shadow:0 20px 45px rgba(0,0,0,0.6);font-family:system-ui,-apple-system,sans-serif;">
+          <div style="font-size:30px;margin-bottom:6px;">🏠</div>
+          <h3 style="font-size:18px;margin-bottom:6px;">Back to Hub?</h3>
+          <p style="font-size:13px;color:#94a3b8;margin-bottom:18px;">Leaving now will end your current match.</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <button id="ap-cancel-quit" type="button" style="padding:10px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-weight:800;cursor:pointer;">Stay Here</button>
+            <button id="ap-confirm-quit" type="button" style="padding:10px;border-radius:10px;border:none;background:#ef4444;color:#fff;font-weight:900;cursor:pointer;">Quit to Hub</button>
+          </div>
         </div>
-      </div>
-    `;
+      `;
 
-    document.body.appendChild(modal);
-    modal.querySelector("#ap-cancel-reset").addEventListener("click", () => {
-      window.GameSound?.click();
-      modal.remove();
-    });
-    modal.querySelector("#ap-confirm-reset").addEventListener("click", () => {
-      modal.remove();
-      btn.dataset.confirmedRestart = "1";
-      btn.click();
-    });
-  }, true);
+      document.body.appendChild(modal);
+      modal.querySelector("#ap-cancel-quit").addEventListener("click", () => {
+        window.GameSound?.click?.();
+        modal.remove();
+      });
+      modal.querySelector("#ap-confirm-quit").addEventListener("click", () => {
+        modal.remove();
+        window.location.href = href;
+      });
+    },
+    true
+  );
 
   return { shake, popBanner, floatText, sparks, confetti, countdown };
 })();

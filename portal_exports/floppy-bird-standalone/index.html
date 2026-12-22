@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Floppy Bird — ArcadePulse</title>
+  <link rel="stylesheet" href="style.css" />
+  
+  <style id="portal-fit">
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 6px !important;
+      overflow: hidden;
+    }
+    .shell {
+      height: 100%;
+      max-height: 100%;
+      gap: 6px !important;
+      justify-content: space-between;
+    }
+    .solo-lb-wrap, .leaderboard, .player-row, .ap-lb-badge, #share-btn {
+      display: none !important;
+    }
+    .coach-banner {
+      padding: 6px 10px !important;
+      font-size: 12px !important;
+    }
+    .arena, .stage-wrap, .board-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #tower-canvas, #bird-canvas {
+      max-height: 100% !important;
+      max-width: 100% !important;
+      width: auto !important;
+      height: 100% !important;
+      object-fit: contain;
+    }
+    .drop-pad {
+      min-height: 50px !important;
+      padding: 8px !important;
+    }
+    .primary-btn {
+      padding: 9px 16px !important;
+    }
+  </style>
+
+</head>
+<body>
+  <div class="shell">
+    <header class="top-bar">
+      <span id="hub-link" style="display:none"></span>
+      <h1>🐦 Floppy Bird</h1>
+      <button id="mute-btn" class="icon-btn" title="Toggle Sound">🔊</button>
+    </header>
+
+    <div class="hud">
+      <div class="stat-box">
+        <span class="stat-label">SCORE</span>
+        <span id="score" class="stat-val">0</span>
+      </div>
+      <div class="stat-box streak-box">
+        <span class="stat-label">STREAK</span>
+        <span id="streak" class="stat-val streak-val">—</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">BEST</span>
+        <span id="best" class="stat-val best-val">0</span>
+      </div>
+    </div>
+
+    <div class="stage-wrap" id="stage-wrap">
+      <canvas id="bird-canvas" width="440" height="560"></canvas>
+      <div id="overlay" class="overlay">
+        <div id="medal-badge" class="medal-badge hidden">🏅</div>
+        <h2 id="overlay-title">🐦 Floppy Bird</h2>
+        <p id="overlay-sub">Tap anywhere or press [SPACE] to glide smoothly between pillars.</p>
+        <div class="overlay-btns">
+          <button id="start-btn" class="primary-btn">▶ Tap to Fly</button>
+          <button id="share-btn" class="share-btn hidden">📤 Challenge Friend</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="player-row">
+      <input type="text" id="player-name" maxlength="14" autocomplete="nickname" placeholder="Player name..." />
+      <button id="rand-name-btn" class="rand-btn" title="Pick a random arcade name">🎲</button>
+    </div>
+
+    <section class="leaderboard">
+      <h2 id="lb-heading">🌍 Global Top 10 Flyers</h2>
+      <ol id="lb-list"></ol>
+    </section>
+  </div>
+
+  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+  <script src="./shared/platform.js"></script>
+  <script src="./shared/sound.js"></script>
+  <script src="./shared/fx.js"></script>
+  <script src="./shared/profile.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

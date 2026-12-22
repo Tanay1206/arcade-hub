@@ -36,7 +36,6 @@ const BASE_BLOCK_W = 62;
 const BLOCK_H = 52;
 const SWING_AMP = 82;
 
-// Color palette changes every 15 floors!
 const COLOR_TIERS = [
   { name: "RED",    main: "#dc2626", trim: "#fecaca", dark: "#991b1b" }, // 1 - 15
   { name: "BLUE",   main: "#2563eb", trim: "#bfdbfe", dark: "#1e40af" }, // 16 - 30
@@ -48,6 +47,13 @@ const COLOR_TIERS = [
 function getTierColors(floorIndex) {
   const tier = Math.min(COLOR_TIERS.length - 1, Math.floor(floorIndex / 15));
   return COLOR_TIERS[tier];
+}
+
+// 3-Stage Gradual Pace: Easy (0-8) -> Moderate (9-22) -> Challenging (23+)
+function getTargetSwingSpeed(floors) {
+  if (floors <= 8) return 0.0155 + (floors / 8) * 0.005;                    // 0.0155 -> 0.0205
+  if (floors <= 22) return 0.0205 + ((floors - 8) / 14) * 0.012;            // 0.0205 -> 0.0325
+  return Math.min(0.052, 0.0325 + ((floors - 22) / 26) * 0.0195);           // 0.0325 -> 0.052
 }
 
 let mode = "solo"; // solo | pvp | bot
@@ -71,14 +77,14 @@ const cityBuildings = Array.from({ length: 14 }, (_, i) => ({
 function makeTower(id) {
   return {
     id,
-    stack: [], // Starts empty — Floor 1 lands directly on the ground!
+    stack: [],
     nextBlockW: BASE_BLOCK_W,
     floors: 0,
     lives: 3,
     streak: 0,
     eliminated: false,
     swingPhase: id === "p1" ? 0 : Math.PI,
-    swingSpeed: 0.017, // Calm, enjoyable starting pace (locked to 60fps via dt)
+    swingSpeed: getTargetSwingSpeed(0),
     wobblePhase: 0,
     wobbleAmp: 0,
     camFloors: 0,
@@ -201,9 +207,9 @@ function handleLanding(t) {
   const isFirstFloor = t.stack.length === 0;
 
   if (isFirstFloor) {
-    // Floor 1 lands directly on the solid street floor!
     t.stack.push({ x: t.falling.x, w: t.falling.w, colors: t.falling.colors });
     t.floors = 1;
+    t.swingSpeed = getTargetSwingSpeed(t.floors);
     t.falling = null;
     t.reloadingUntil = performance.now() + 260;
     GameSound.craneLand ? GameSound.craneLand() : GameSound.pull();
@@ -237,19 +243,20 @@ function handleLanding(t) {
     return;
   }
 
-  const isPerfect = absDx <= 9;
+  // Stage-aware precision & gentle shrinking
+  const perfectTolerance = t.floors <= 8 ? 9.5 : t.floors <= 22 ? 8.0 : 6.5;
+  const shrinkRate = t.floors <= 8 ? 0.10 : t.floors <= 22 ? 0.14 : 0.18;
+
+  const isPerfect = absDx <= perfectTolerance;
   const landedX = isPerfect ? targetX : t.falling.x;
-  // Very slow, gradual shrink so players stay engaged and reach high floors
-  const newW = isPerfect ? t.falling.w : Math.max(28, t.falling.w - absDx * 0.12);
+  const newW = isPerfect ? t.falling.w : Math.max(26, t.falling.w - absDx * shrinkRate);
 
   t.stack.push({ x: landedX, w: newW, colors: t.falling.colors });
   t.nextBlockW = newW;
   t.floors++;
   t.falling = null;
-  t.reloadingUntil = performance.now() + 260;
-
-  // Very gradual speed increase (stays fun for a long time, tough only at high floors)
-  t.swingSpeed = Math.min(0.048, t.swingSpeed + 0.00065);
+  t.reloadingUntil = performance.now() + 250;
+  t.swingSpeed = getTargetSwingSpeed(t.floors);
 
   if (isPerfect) {
     t.streak++;
@@ -261,11 +268,10 @@ function handleLanding(t) {
     }
   } else {
     t.streak = 0;
-    t.wobbleAmp = Math.min(14, t.wobbleAmp + absDx * 0.14);
+    t.wobbleAmp = Math.min(15, t.wobbleAmp + absDx * 0.14);
     GameSound.craneLand ? GameSound.craneLand() : GameSound.pull();
   }
 
-  // Celebrate new color tier every 15 floors!
   if (t.id === "p1" && t.floors > 0 && t.floors % 15 === 0) {
     const nextTier = getTierColors(t.floors);
     GameFX.popBanner(coachBanner, `✨ FLOOR ${t.floors}! ENTERING ${nextTier.name} APARTMENT TIER!`, "win");
@@ -409,39 +415,32 @@ function updateTower(t, now, dt) {
   }
 }
 
-// Crisp 2D Architectural Apartment with Standing Balcony Door & Railing
 function drawApartmentBlock(x, y, w, h, colors, tilt) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(tilt);
 
-  // Main rectangular wall
   ctx.fillStyle = colors.main;
   ctx.fillRect(-w / 2, -h, w, h);
 
-  // Concrete roof cornice slab
   ctx.fillStyle = "#e2e8f0";
   ctx.fillRect(-w / 2 - 2, -h, w + 4, 5);
   ctx.fillStyle = colors.dark;
   ctx.fillRect(-w / 2, -4, w, 4);
 
-  // Crisp 2D outline
   ctx.strokeStyle = "#0f172a";
   ctx.lineWidth = 2;
   ctx.strokeRect(-w / 2, -h, w, h);
 
-  // Tall glass balcony door
   const doorW = Math.max(12, Math.min(20, w * 0.38));
   const doorH = h * 0.62;
   const doorY = -h + 10;
   ctx.fillStyle = "#fef08a";
   ctx.fillRect(-doorW / 2, doorY, doorW, doorH);
 
-  // Glass reflection streak
   ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
   ctx.fillRect(-doorW / 2 + 2, doorY + 2, Math.max(3, doorW * 0.28), doorH - 10);
 
-  // Door frame & mid bar
   ctx.strokeStyle = "#0f172a";
   ctx.lineWidth = 1.5;
   ctx.strokeRect(-doorW / 2, doorY, doorW, doorH);
@@ -450,7 +449,6 @@ function drawApartmentBlock(x, y, w, h, colors, tilt) {
   ctx.lineTo(doorW / 2, doorY + doorH * 0.5);
   ctx.stroke();
 
-  // Protruding Balcony Ledge + Railings
   const balTop = -15;
   ctx.fillStyle = "#cbd5e1";
   ctx.fillRect(-w / 2 - 3, -6, w + 6, 4);
@@ -468,12 +466,10 @@ function drawApartmentBlock(x, y, w, h, colors, tilt) {
     ctx.lineTo(rx, -6);
   }
   ctx.stroke();
-
   ctx.restore();
 }
 
 function drawTowerScene(t, viewW, viewH, now, label) {
-  // Dynamic sky: Daylight (0-15) -> Warm Sunset (15-35) -> Twilight Night (35+)
   const sky = ctx.createLinearGradient(0, 0, 0, viewH);
   if (t.floors < 15) {
     sky.addColorStop(0, "#1d4ed8");
@@ -491,7 +487,6 @@ function drawTowerScene(t, viewW, viewH, now, label) {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, viewW, viewH);
 
-  // Fluffy clouds
   ctx.fillStyle = t.floors >= 35 ? "rgba(148, 163, 184, 0.16)" : "rgba(255, 255, 255, 0.72)";
   for (const c of clouds) {
     const cx = (c.x % (viewW + 80)) - 40;
@@ -508,7 +503,6 @@ function drawTowerScene(t, viewW, viewH, now, label) {
   const groundScreenY = viewH - 26;
   const worldToScreenY = (wy) => groundScreenY - (wy - t.camFloors * BLOCK_H) * scale;
 
-  // Parallax city skyline (descends smoothly as tower rises)
   const cityShiftY = Math.min(200, t.camFloors * 18);
   ctx.fillStyle = t.floors >= 35 ? "rgba(15, 23, 42, 0.78)" : "rgba(30, 58, 138, 0.26)";
   for (const b of cityBuildings) {
@@ -517,7 +511,6 @@ function drawTowerScene(t, viewW, viewH, now, label) {
     ctx.fillRect(bx, by, b.w, b.h + 50);
   }
 
-  // Clean paved street ground (NO base block, NO hazard stripe!)
   const floorScreenY = worldToScreenY(0);
   if (floorScreenY < viewH + 20) {
     ctx.fillStyle = "#475569";
@@ -526,7 +519,6 @@ function drawTowerScene(t, viewW, viewH, now, label) {
     ctx.fillRect(0, floorScreenY, viewW, 5);
   }
 
-  // Stacked apartments
   t.stack.forEach((b, idx) => {
     const vx = cx + getBlockVisualX(t, idx) * scale;
     const vy = worldToScreenY(idx * BLOCK_H);
@@ -534,14 +526,12 @@ function drawTowerScene(t, viewW, viewH, now, label) {
     drawApartmentBlock(vx, vy, b.w * scale, BLOCK_H * scale, b.colors, tilt);
   });
 
-  // Swinging Steel Cable + Realistic Pulley Hook + Dual Rigging Slings (no overhead pole!)
   const pos = getCraneWorldPos(t);
   const blockCenterX = cx + pos.x * scale;
   const blockTopY = Math.max(44, worldToScreenY(pos.y) - BLOCK_H * scale);
   const hookY = blockTopY - 18 * scale;
   const isHolding = !t.eliminated && !t.falling && now >= t.reloadingUntil && phase !== "over";
 
-  // Main swinging steel wire from off-screen top
   ctx.strokeStyle = "#1e293b";
   ctx.lineWidth = 3;
   ctx.beginPath();
@@ -549,7 +539,6 @@ function drawTowerScene(t, viewW, viewH, now, label) {
   ctx.lineTo(blockCenterX, hookY);
   ctx.stroke();
 
-  // Yellow & black steel pulley hook block
   ctx.save();
   ctx.translate(blockCenterX, hookY);
   ctx.rotate(pos.theta * 0.2);
@@ -559,34 +548,28 @@ function drawTowerScene(t, viewW, viewH, now, label) {
   ctx.fillRect(-7, -7, 14, 11);
   ctx.strokeRect(-7, -7, 14, 11);
 
-  // J-hook under pulley
   ctx.strokeStyle = "#334155";
   ctx.lineWidth = 2.4;
   ctx.beginPath();
   ctx.arc(0, 7, 4, -Math.PI / 2, Math.PI * 0.8);
   ctx.stroke();
 
-  // Dual angled rigging slings clipped to the apartment roof corners when holding!
   if (isHolding) {
     const halfW = (t.nextBlockW * scale) * 0.38;
     const slingDrop = 18 * scale;
     ctx.strokeStyle = "#334155";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(0, 9);
-    ctx.lineTo(-halfW, slingDrop);
-    ctx.moveTo(0, 9);
-    ctx.lineTo(halfW, slingDrop);
+    ctx.moveTo(0, 9); ctx.lineTo(-halfW, slingDrop);
+    ctx.moveTo(0, 9); ctx.lineTo(halfW, slingDrop);
     ctx.stroke();
 
-    // Corner shackles
     ctx.fillStyle = "#facc15";
     ctx.fillRect(-halfW - 2.5, slingDrop - 3, 5, 4);
     ctx.fillRect(halfW - 2.5, slingDrop - 3, 5, 4);
   }
   ctx.restore();
 
-  // Hanging apartment (shows exact next color tier & pre-shrunk width!)
   if (isHolding) {
     const nextColors = getTierColors(t.floors);
     drawApartmentBlock(
@@ -599,7 +582,6 @@ function drawTowerScene(t, viewW, viewH, now, label) {
     );
   }
 
-  // Falling apartment
   if (t.falling) {
     drawApartmentBlock(
       cx + t.falling.x * scale,
@@ -652,50 +634,37 @@ function loop(now) {
     updateTower(p2, now, dt);
 
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, W, halfH);
-    ctx.clip();
-    ctx.translate(W, halfH);
-    ctx.rotate(Math.PI);
+    ctx.beginPath(); ctx.rect(0, 0, W, halfH); ctx.clip();
+    ctx.translate(W, halfH); ctx.rotate(Math.PI);
     drawTowerScene(p2, W, halfH, now, "P2");
     ctx.restore();
 
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, halfH, W, halfH);
-    ctx.clip();
+    ctx.beginPath(); ctx.rect(0, halfH, W, halfH); ctx.clip();
     ctx.translate(0, halfH);
     drawTowerScene(p1, W, halfH, now, "P1");
     ctx.restore();
 
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(0, halfH - 4, W, 8);
-    ctx.fillStyle = "#f59e0b";
-    ctx.fillRect(0, halfH - 1, W, 2);
+    ctx.fillStyle = "#0f172a"; ctx.fillRect(0, halfH - 4, W, 8);
+    ctx.fillStyle = "#f59e0b"; ctx.fillRect(0, halfH - 1, W, 2);
   } else {
     const halfW = W / 2;
     updateTower(p1, now, dt);
     updateTower(p2, now, dt);
 
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, halfW, H);
-    ctx.clip();
+    ctx.beginPath(); ctx.rect(0, 0, halfW, H); ctx.clip();
     drawTowerScene(p1, halfW, H, now, "P1");
     ctx.restore();
 
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(halfW, 0, halfW, H);
-    ctx.clip();
+    ctx.beginPath(); ctx.rect(halfW, 0, halfW, H); ctx.clip();
     ctx.translate(halfW, 0);
     drawTowerScene(p2, halfW, H, now, mode === "bot" ? "BOT" : "P2");
     ctx.restore();
 
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(halfW - 3, 0, 6, H);
-    ctx.fillStyle = "#f59e0b";
-    ctx.fillRect(halfW - 1, 0, 2, H);
+    ctx.fillStyle = "#0f172a"; ctx.fillRect(halfW - 3, 0, 6, H);
+    ctx.fillStyle = "#f59e0b"; ctx.fillRect(halfW - 1, 0, 2, H);
   }
 
   requestAnimationFrame(loop);
@@ -758,7 +727,7 @@ modeBtns.forEach((btn) => {
 });
 
 startBtn.addEventListener("click", startMatch);
-shareBtn.addEventListener("click", () => ArcadeProfile.shareScore("Crane Tower", `${p1.floors} floors`));
+shareBtn.addEventListener("click", () => ArcadeProfile.shareScore("Skyline Stack", `${p1.floors} floors`));
 
 muteBtn.addEventListener("click", () => {
   const m = GameSound.toggleMute();

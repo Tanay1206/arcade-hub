@@ -37,7 +37,7 @@ const CARS = [
 const LANES = [110, 220, 330];
 const CAR_W = 48;
 const CAR_H = 86;
-const PLAYER_Y = canvas.height - 108;
+const PLAYER_Y = canvas.height - 148; // Positioned comfortably higher up the road
 
 let best = GamePlatform.storage.get(BEST_KEY, 0);
 let bankCoins = GamePlatform.storage.get(BANK_KEY, 0);
@@ -48,7 +48,7 @@ let running = false;
 let lane = 1;
 let playerX = LANES[1];
 let steerTilt = 0;
-let speed = 3.0; // Calm, enjoyable cruising speed (60fps normalized!)
+let speed = 3.5;
 let score = 0;
 let runCoins = 0;
 let nearMissStreak = 0;
@@ -65,6 +65,13 @@ let coinTimer = 36;
 
 function getCar() {
   return CARS.find((c) => c.id === equippedId) || CARS[0];
+}
+
+// 3-Stage Gradual Pace: Easy (0-250) -> Moderate (250-900) -> Challenging (900+)
+function getTargetSpeed(s) {
+  if (s < 250) return 3.5 + (s / 250) * 1.1;                  // 3.5 -> 4.6
+  if (s < 900) return 4.6 + ((s - 250) / 650) * 2.2;          // 4.6 -> 6.8
+  return Math.min(10.2, 6.8 + ((s - 900) / 1400) * 3.4);      // 6.8 -> 10.2
 }
 
 function escapeHtml(str) {
@@ -165,8 +172,7 @@ function steer(dir) {
 }
 
 function spawnTrafficCar() {
-  // Generous vertical clearance so you always have plenty of room to switch lanes safely
-  const minClearance = Math.max(300, 260 + speed * 16);
+  const minClearance = Math.max(265, 225 + speed * 16);
   if (traffic.length > 0) {
     const highestY = Math.min(...traffic.map((t) => t.y));
     if (highestY < -CAR_H + minClearance) return;
@@ -201,7 +207,7 @@ async function startRace() {
   lane = 1;
   playerX = LANES[1];
   steerTilt = 0;
-  speed = 3.0;
+  speed = 3.5;
   score = 0;
   runCoins = 0;
   nearMissStreak = 0;
@@ -261,7 +267,6 @@ function drawDetailedCar(x, y, color, stripe, isPlayer, tilt = 0) {
   ctx.translate(x, y);
   ctx.rotate(tilt);
 
-  // Headlight glow beams on night road
   if (isPlayer) {
     const beam = ctx.createLinearGradient(0, -CAR_H / 2, 0, -CAR_H / 2 - 105);
     beam.addColorStop(0, "rgba(254, 240, 138, 0.36)");
@@ -276,20 +281,17 @@ function drawDetailedCar(x, y, color, stripe, isPlayer, tilt = 0) {
     ctx.fill();
   }
 
-  // Wheels
   ctx.fillStyle = "#020617";
   ctx.fillRect(-CAR_W / 2 - 3, -CAR_H / 2 + 12, 5, 18);
   ctx.fillRect(CAR_W / 2 - 2, -CAR_H / 2 + 12, 5, 18);
   ctx.fillRect(-CAR_W / 2 - 3, CAR_H / 2 - 30, 5, 18);
   ctx.fillRect(CAR_W / 2 - 2, CAR_H / 2 - 30, 5, 18);
 
-  // Drop shadow
   ctx.fillStyle = "rgba(0,0,0,0.48)";
   ctx.beginPath();
   ctx.roundRect(-CAR_W / 2 + 4, -CAR_H / 2 + 6, CAR_W, CAR_H, 12);
   ctx.fill();
 
-  // Metallic chassis
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.roundRect(-CAR_W / 2, -CAR_H / 2, CAR_W, CAR_H, 12);
@@ -298,39 +300,29 @@ function drawDetailedCar(x, y, color, stripe, isPlayer, tilt = 0) {
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Center racing stripe
   ctx.fillStyle = stripe;
   ctx.fillRect(-4, -CAR_H / 2 + 4, 8, CAR_H - 8);
 
-  // Cockpit windshield
   ctx.fillStyle = "#0f172a";
   ctx.beginPath();
   ctx.roundRect(-CAR_W / 2 + 7, isPlayer ? -18 : -4, CAR_W - 14, 24, 6);
   ctx.fill();
-  // Glass shine
   ctx.fillStyle = "rgba(255,255,255,0.22)";
   ctx.fillRect(-CAR_W / 2 + 10, isPlayer ? -15 : -1, 10, 8);
 
-  // Rear spoiler for player supercar
   if (isPlayer) {
     ctx.fillStyle = "#0f172a";
     ctx.fillRect(-CAR_W / 2 + 2, CAR_H / 2 - 9, CAR_W - 4, 5);
-    // Nitro exhaust glow at higher speeds
-    if (running && speed > 4.6) {
-      ctx.fillStyle = speed > 6.5 ? "#38bdf8" : "#fb923c";
+    if (running && speed > 5.0) {
+      ctx.fillStyle = speed > 7.4 ? "#38bdf8" : "#fb923c";
       const flameH = 8 + Math.random() * 10;
       ctx.beginPath();
-      ctx.moveTo(-10, CAR_H / 2);
-      ctx.lineTo(-6, CAR_H / 2 + flameH);
-      ctx.lineTo(-2, CAR_H / 2);
-      ctx.moveTo(2, CAR_H / 2);
-      ctx.lineTo(6, CAR_H / 2 + flameH);
-      ctx.lineTo(10, CAR_H / 2);
+      ctx.moveTo(-10, CAR_H / 2); ctx.lineTo(-6, CAR_H / 2 + flameH); ctx.lineTo(-2, CAR_H / 2);
+      ctx.moveTo(2, CAR_H / 2); ctx.lineTo(6, CAR_H / 2 + flameH); ctx.lineTo(10, CAR_H / 2);
       ctx.fill();
     }
   }
 
-  // Headlights & Taillights
   ctx.fillStyle = "#fef08a";
   ctx.fillRect(-CAR_W / 2 + 6, isPlayer ? -CAR_H / 2 + 2 : CAR_H / 2 - 6, 10, 4);
   ctx.fillRect(CAR_W / 2 - 16, isPlayer ? -CAR_H / 2 + 2 : CAR_H / 2 - 6, 10, 4);
@@ -339,7 +331,6 @@ function drawDetailedCar(x, y, color, stripe, isPlayer, tilt = 0) {
   ctx.fillRect(-CAR_W / 2 + 6, isPlayer ? CAR_H / 2 - 5 : -CAR_H / 2 + 2, 10, 3.5);
   ctx.fillRect(CAR_W / 2 - 16, isPlayer ? CAR_H / 2 - 5 : -CAR_H / 2 + 2, 10, 3.5);
 
-  // Active Shield Bubble
   if (isPlayer && hasShield) {
     ctx.strokeStyle = "#38bdf8";
     ctx.lineWidth = 3;
@@ -355,21 +346,16 @@ function loop(now) {
   const dt = Math.min(2.2, (now - lastTime) / 16.667);
   lastTime = now;
 
-  // Roadside grass shoulders
   ctx.fillStyle = "#064e3b";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Asphalt highway
   const roadL = 48;
   const roadW = canvas.width - 96;
   ctx.fillStyle = "#1e293b";
   ctx.fillRect(roadL, 0, roadW, canvas.height);
-
-  // Subtle asphalt center glow
   ctx.fillStyle = "rgba(15, 23, 42, 0.35)";
   ctx.fillRect(roadL + 8, 0, roadW - 16, canvas.height);
 
-  // Red & white racing curbs
   if (running) {
     roadOffset = (roadOffset + speed * 1.65 * dt) % 52;
     sceneryOffset = (sceneryOffset + speed * 1.65 * dt) % 140;
@@ -382,16 +368,13 @@ function loop(now) {
     ctx.fillRect(roadL + roadW, y, 6, 26);
   }
 
-  // Scrolling roadside trees & glowing streetlamps
   for (let y = -140 + sceneryOffset; y < canvas.height + 60; y += 140) {
-    // Left & right trees
     ctx.fillStyle = "#065f46";
     ctx.beginPath();
     ctx.arc(20, y, 16, 0, Math.PI * 2);
     ctx.arc(canvas.width - 20, y + 70, 16, 0, Math.PI * 2);
     ctx.fill();
 
-    // Glowing streetlamp posts
     ctx.fillStyle = "rgba(250, 204, 21, 0.16)";
     ctx.beginPath();
     ctx.arc(roadL + 4, y + 40, 26, 0, Math.PI * 2);
@@ -404,7 +387,6 @@ function loop(now) {
     ctx.fill();
   }
 
-  // Dashed lane dividers
   ctx.strokeStyle = "rgba(226, 232, 240, 0.5)";
   ctx.lineWidth = 4;
   ctx.setLineDash([24, 28]);
@@ -417,18 +399,16 @@ function loop(now) {
   });
   ctx.setLineDash([]);
 
-  // Smooth steering interpolation & car tilt recovery
-  playerX += (LANES[lane] - playerX) * Math.min(1, 0.26 * dt);
+  playerX += (LANES[lane] - playerX) * Math.min(1, 0.28 * dt);
   steerTilt *= Math.pow(0.84, dt);
 
   if (running) {
-    // Smooth, gradual acceleration (3.0 -> 8.4 over time)
-    speed = Math.min(8.4, speed + 0.0012 * dt);
-    score += speed * 0.15 * dt;
+    speed = getTargetSpeed(score);
+    score += speed * 0.16 * dt;
     scoreEl.textContent = Math.floor(score);
-    const kmh = Math.round(70 + (speed - 3.0) * 32);
+    const kmh = Math.round(80 + (speed - 3.5) * 32);
     speedValEl.innerHTML = `${kmh} <small>KM/H</small>`;
-    GameSound.updateEngine?.((speed - 3.0) / 5.4);
+    GameSound.updateEngine?.((speed - 3.5) / 6.7);
 
     spawnTrafficCar();
 
@@ -437,7 +417,7 @@ function loop(now) {
       const cLane = Math.floor(Math.random() * 3);
       const blocked = traffic.some((t) => t.lane === cLane && t.y < 110);
       if (!blocked) coins.push({ x: LANES[cLane], y: -30, r: 14, spin: 0 });
-      coinTimer = 38 + Math.random() * 24;
+      coinTimer = 36 + Math.random() * 24;
     }
 
     const car = getCar();
@@ -458,7 +438,7 @@ function loop(now) {
     coins = coins.filter((c) => !c.collected && c.y < canvas.height + 40);
 
     for (const t of traffic) {
-      t.y += speed * 0.78 * dt;
+      t.y += speed * 0.8 * dt;
 
       if (!t.passed && t.y > PLAYER_Y + 34) {
         t.passed = true;
@@ -497,30 +477,20 @@ function loop(now) {
     traffic = traffic.filter((t) => !t.crashed && t.y < canvas.height + 100);
   }
 
-  // Spinning gold coins
   for (const c of coins) {
     ctx.save();
     ctx.translate(c.x, c.y);
     const sx = 0.55 + Math.abs(Math.cos(c.spin)) * 0.45;
     ctx.scale(sx, 1);
     ctx.fillStyle = "#facc15";
-    ctx.beginPath();
-    ctx.arc(0, 0, c.r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "#fef08a";
-    ctx.stroke();
-    ctx.fillStyle = "#854d0e";
-    ctx.font = "900 14px system-ui";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
+    ctx.beginPath(); ctx.arc(0, 0, c.r, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = "#fef08a"; ctx.stroke();
+    ctx.fillStyle = "#854d0e"; ctx.font = "900 14px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText("$", 0, 1);
     ctx.restore();
   }
 
-  for (const t of traffic) {
-    drawDetailedCar(t.x, t.y, t.color, t.stripe, false, 0);
-  }
+  for (const t of traffic) drawDetailedCar(t.x, t.y, t.color, t.stripe, false, 0);
 
   const activeCar = getCar();
   if (now > invulnUntil || Math.floor(now / 80) % 2 === 0) {
@@ -555,8 +525,6 @@ muteBtn.addEventListener("click", () => {
   muteBtn.dataset.muted = String(m);
   muteBtn.textContent = m ? "🔇" : "🔊";
 });
-
-window.addEventListener("beforeunload", () => GameSound.stopEngine?.());
 
 GamePlatform.init().then((provider) => {
   if (provider !== "web") document.getElementById("hub-link").style.display = "none";

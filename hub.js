@@ -11,7 +11,6 @@ const dailyTitleEl = document.getElementById("daily-title");
 const dailyDescEl = document.getElementById("daily-desc");
 const dailyCtaEl = document.getElementById("daily-cta");
 
-// Custom Illustrated 2D SVG Thumbnails for every game
 const THUMBS = {
   "2048": `
     <svg viewBox="0 0 280 140" xmlns="http://www.w3.org/2000/svg">
@@ -26,6 +25,17 @@ const THUMBS = {
       <text x="95" y="99" fill="#022c22" font-size="16" font-weight="900" text-anchor="middle">256</text>
       <rect x="122" y="72" width="84" height="42" rx="8" fill="#facc15"/>
       <text x="164" y="99" fill="#0f172a" font-size="18" font-weight="900" text-anchor="middle">2048</text>
+    </svg>`,
+  "piano-tiles": `
+    <svg viewBox="0 0 280 140" xmlns="http://www.w3.org/2000/svg">
+      <rect width="280" height="140" fill="#f8fafc"/>
+      <line x1="93" y1="0" x2="93" y2="140" stroke="#cbd5e1" stroke-width="2"/>
+      <line x1="187" y1="0" x2="187" y2="140" stroke="#cbd5e1" stroke-width="2"/>
+      <rect x="6" y="76" width="81" height="58" rx="6" fill="#0f172a"/>
+      <rect x="100" y="10" width="81" height="92" rx="6" fill="#1d4ed8"/>
+      <rect x="136" y="24" width="9" height="60" rx="4" fill="#facc15"/>
+      <circle cx="140.5" cy="86" r="7" fill="#fff"/>
+      <rect x="194" y="48" width="80" height="58" rx="6" fill="#0f172a"/>
     </svg>`,
   "crane-tower": `
     <svg viewBox="0 0 280 140" xmlns="http://www.w3.org/2000/svg">
@@ -153,14 +163,24 @@ const GAMES = [
     desc: "Slide and merge glowing neon tiles to unlock 2048 and climb the Global Top 10."
   },
   {
+    id: "piano-tiles",
+    title: "Piano Rush",
+    cat: ["solo"],
+    tag: "SOLO • RHYTHM",
+    url: "games/piano-tiles/index.html",
+    bestKey: "arcadepulse_piano_best",
+    bestUnit: "notes",
+    desc: "Tap the dark keys in order, hold long notes, and play an endless piano melody."
+  },
+  {
     id: "crane-tower",
-    title: "Crane Tower",
+    title: "Skyline Stack",
     cat: ["solo", "pvp"],
     tag: "SOLO & 2P SPLIT",
     url: "games/crane-tower/index.html",
     bestKey: "arcadepulse_crane_best",
     bestUnit: "floors",
-    desc: "Drop swinging apartments cleanly to climb through color tiers — or duel in 180° split-screen!"
+    desc: "Drop swinging apartments cleanly to climb color tiers — or duel in 180° split-screen!"
   },
   {
     id: "floppy-bird",
@@ -188,7 +208,7 @@ const GAMES = [
     cat: ["pvp"],
     tag: "2P SPLIT & BOT",
     url: "games/tug-of-war/index.html",
-    desc: "Floodlit stadium tug-of-war! Mash fast to drag the flag over your glowing win line."
+    desc: "Vertical split-screen & stadium tug-of-war! Drag the flag over your win line."
   },
   {
     id: "knife-duel",
@@ -236,14 +256,14 @@ const GAMES = [
 
 const DAILY_CHALLENGES = [
   {
-    title: "Stack 15 Floors in Crane Tower 🏗️",
+    title: "Stack 15 Floors in Skyline Stack 🏗️",
     desc: "Reach Floor 15 to unlock the Royal Blue apartment tier and claim the top spot!",
     url: "games/crane-tower/index.html"
   },
   {
-    title: "Beat 200ms in Reaction Test ⚡",
-    desc: "Lock in your reflexes and post a sub-200ms score on the Global Leaderboard.",
-    url: "games/reaction-test/index.html"
+    title: "Hit 40 Notes in Piano Rush 🎹",
+    desc: "Tap in order, hold the long keys, and unlock the Royal Blue piano theme!",
+    url: "games/piano-tiles/index.html"
   },
   {
     title: "Score 1,500+ in Highway Coin Racer 🏎️",
@@ -336,7 +356,32 @@ soundBtn.addEventListener("click", (e) => {
   syncSoundButton();
 });
 
-// Start soft home-screen music on first tap/click anywhere (respects browser autoplay rules)
+// Immediately stop hub music when clicking any game link so it never overlaps with game audio
+document.addEventListener("click", (e) => {
+  if (e.target.closest("a.game-card") || e.target.closest("#daily-cta")) {
+    GameSound.stopHubMusic?.();
+  }
+}, true);
+
+// Cleanly refresh mute state & single music loop when returning from a game via Back button
+window.addEventListener("pageshow", () => {
+  const savedMute = GamePlatform.storage.get("arcade_muted", false);
+  GameSound.setMuted(savedMute);
+  syncSoundButton();
+  renderProfileBar();
+  renderGames();
+  GameSound.stopHubMusic?.();
+  if (!savedMute && musicUnlocked) {
+    GameSound.startHubMusic?.();
+  }
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && musicUnlocked && !GameSound.isMuted()) {
+    GameSound.startHubMusic?.();
+  }
+});
+
 window.addEventListener("pointerdown", unlockHubMusicOnce, { once: true });
 window.addEventListener("keydown", unlockHubMusicOnce, { once: true });
 
@@ -360,6 +405,5 @@ GamePlatform.init().then(() => {
   renderProfileBar();
   renderDailyChallenge();
   renderGames();
-  // Pop up the username prompt after 6 seconds for new visitors
   ArcadeProfile.initUsernamePrompt({ isHub: true });
 });

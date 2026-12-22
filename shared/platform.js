@@ -1,13 +1,15 @@
 window.GamePlatform = (() => {
-  let provider = "web";
+  let provider = "web"; // "crazygames" | "poki" | "web"
+  let cgReady = false;
   let initialized = false;
 
-  // Prevent arrow keys & spacebar from scrolling parent portal iframes
+  // Prevent arrow keys & spacebar from scrolling the CrazyGames page while playing
   window.addEventListener(
     "keydown",
     (e) => {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
-        if (document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") {
+        const tag = document.activeElement?.tagName;
+        if (tag !== "INPUT" && tag !== "TEXTAREA") {
           e.preventDefault();
         }
       }
@@ -15,12 +17,11 @@ window.GamePlatform = (() => {
     { passive: false }
   );
 
-  // Incognito-safe storage (required by CrazyGames & Poki QA)
   const storage = {
     get(key, fallback = null) {
       try {
         const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
+        return raw === null ? fallback : JSON.parse(raw);
       } catch {
         return fallback;
       }
@@ -36,66 +37,120 @@ window.GamePlatform = (() => {
     if (initialized) return provider;
     initialized = true;
 
+    // 1. CrazyGames SDK v3
     if (window.CrazyGames?.SDK) {
       try {
-        await window.CrazyGames.SDK.init();
+        if (typeof window.CrazyGames.SDK.init === "function") {
+          await window.CrazyGames.SDK.init();
+        }
         if (window.CrazyGames.SDK.environment !== "disabled") {
           provider = "crazygames";
-          window.CrazyGames.SDK.game.loadingStop();
+          cgReady = true;
+          window.CrazyGames.SDK.game?.loadingStop?.();
         }
-      } catch {}
-    } else if (window.PokiSDK) {
+      } catch {
+        cgReady = false;
+      }
+      return provider;
+    }
+
+    // 2. Poki SDK v2
+    if (window.PokiSDK) {
       try {
         await window.PokiSDK.init();
         provider = "poki";
-        window.PokiSDK.gameLoadingFinished();
+        window.PokiSDK.gameLoadingFinished?.();
       } catch {}
+      return provider;
     }
+
+    // 3. Standard Web (Vercel / Localhost / itch.io)
+    provider = "web";
     return provider;
   }
 
   function gameplayStart() {
     try {
-      if (provider === "crazygames") window.CrazyGames.SDK.game.gameplayStart();
-      if (provider === "poki") window.PokiSDK.gameplayStart();
+      if (provider === "crazygames" && cgReady) {
+        window.CrazyGames.SDK.game?.gameplayStart?.();
+      } else if (provider === "poki") {
+        window.PokiSDK.gameplayStart?.();
+      }
     } catch {}
   }
 
   function gameplayStop() {
     try {
-      if (provider === "crazygames") window.CrazyGames.SDK.game.gameplayStop();
-      if (provider === "poki") window.PokiSDK.gameplayStop();
+      if (provider === "crazygames" && cgReady) {
+        window.CrazyGames.SDK.game?.gameplayStop?.();
+      } else if (provider === "poki") {
+        window.PokiSDK.gameplayStop?.();
+      }
     } catch {}
   }
 
   function happyTime() {
     try {
-      if (provider === "crazygames") window.CrazyGames.SDK.game.happytime();
+      if (provider === "crazygames" && cgReady) {
+        window.CrazyGames.SDK.game?.happytime?.();
+      }
     } catch {}
   }
 
-  async function showMidgameAd(onMute, onUnmute) {
-    if (provider === "crazygames") {
-      return new Promise((resolve) => {
-        window.CrazyGames.SDK.ad.requestAd("midgame", {
-          adStarted: () => onMute?.(),
-          adFinished: () => { onUnmute?.(); resolve(true); },
-          adError: () => { onUnmute?.(); resolve(false); }
-        });
-      });
-    }
-    if (provider === "poki") {
-      try {
-        await window.PokiSDK.commercialBreak(() => onMute?.());
-        onUnmute?.();
-        return true;
-      } catch {
-        onUnmute?.();
-        return false;
+  // Always resolves safely — never freezes Restart / Play Again
+  function showMidgameAd(onMute, onUnmute) {
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        try { onUnmute?.(); } catch {}
+        resolve();
+      };
+
+      const safetyTimer = setTimeout(finish, 3500);
+      const safeFinish = () => {
+        clearTimeout(safetyTimer);
+        finish();
+      };
+
+      if (provider === "crazygames" && cgReady && window.CrazyGames?.SDK?.ad?.requestAd) {
+        try {
+          window.CrazyGames.SDK.ad.requestAd("midgame", {
+            adStarted: () => {
+              clearTimeout(safetyTimer);
+              try { onMute?.(); } catch {}
+            },
+            adFinished: safeFinish,
+            adError: safeFinish
+          });
+        } catch {
+          safeFinish();
+        }
+        return;
       }
-    }
-    return false;
+
+      if (provider === "poki" && window.PokiSDK?.commercialBreak) {
+        try {
+          onMute?.();
+          window.PokiSDK.commercialBreak().then(safeFinish).catch(safeFinish);
+        } catch {
+          safeFinish();
+        }
+        return;
+      }
+
+      safeFinish();
+    });
   }
 
-  return { init, gameplayStart, gameplayStop, happyTime, showMidgameAd, storage, getProvider: () => provider };
+  return {
+    init,
+    getProvider: () => provider,
+    storage,
+    gameplayStart,
+    gameplayStop,
+    happyTime,
+    showMidgameAd
+  };
 })();

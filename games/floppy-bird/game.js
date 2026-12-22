@@ -20,13 +20,12 @@ const GAME_ID = "floppy-bird";
 const BEST_KEY = "arcadepulse_floppy_best";
 const LB_KEY = "arcadepulse_floppy_lb";
 
-// 60fps-normalized glide physics (controlled, softer hop per click)
-const GRAVITY = 0.175;
-const FLAP_VEL = -4.55;
-const MAX_FALL = 4.9;
+// Crisp, gentle hop per click
+const GRAVITY = 0.165;
+const FLAP_VEL = -3.95;
+const MAX_FALL = 4.6;
 const PIPE_WIDTH = 64;
-const PIPE_GAP = 178;
-const PIPE_SPACING = 282;
+const PIPE_SPACING = 280;
 const GROUND_H = 64;
 
 let state = "idle"; // idle | playing | over
@@ -34,7 +33,8 @@ let score = 0;
 let best = GamePlatform.storage.get(BEST_KEY, 0);
 let bird = { x: 118, y: 245, vy: 0, rot: 0, wingPhase: 0 };
 let pipes = [];
-let scrollSpeed = 2.1;
+let scrollSpeed = 2.05;
+let currentGap = 180;
 let groundX = 0;
 let lastTime = performance.now();
 
@@ -49,6 +49,20 @@ const skyline = Array.from({ length: 12 }, (_, i) => ({
   w: 36 + (i % 3) * 10,
   h: 60 + ((i * 37) % 85)
 }));
+
+// 3-Stage Gradual Pace: Easy (0-5) -> Moderate (6-18) -> Tough (19+)
+function updateDifficulty() {
+  if (score <= 5) {
+    scrollSpeed = 2.05 + score * 0.04;
+    currentGap = 180 - score * 1.5;
+  } else if (score <= 18) {
+    scrollSpeed = 2.25 + (score - 5) * 0.065;
+    currentGap = 172 - (score - 5) * 1.6;
+  } else {
+    scrollSpeed = Math.min(4.15, 3.1 + (score - 18) * 0.05);
+    currentGap = Math.max(136, 151 - (score - 18) * 0.75);
+  }
+}
 
 function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, (c) => ({
@@ -98,14 +112,14 @@ function updateStreakDisplay() {
 
 function spawnPipe(startX) {
   const minTop = 76;
-  const maxTop = canvas.height - GROUND_H - PIPE_GAP - 76;
+  const maxTop = canvas.height - GROUND_H - currentGap - 76;
   const topH = minTop + Math.random() * (maxTop - minTop);
-  pipes.push({ x: startX, topH, passed: false });
+  pipes.push({ x: startX, topH, gap: currentGap, passed: false });
 }
 
 function resetGame() {
   score = 0;
-  scrollSpeed = 2.1;
+  updateDifficulty();
   bird = { x: 118, y: 245, vy: 0, rot: 0, wingPhase: 0 };
   pipes = [];
   spawnPipe(canvas.width + 130);
@@ -178,7 +192,7 @@ function drawPipe(p) {
   ctx.lineWidth = 2;
   ctx.strokeRect(p.x - 5, p.topH - capH, PIPE_WIDTH + 10, capH);
 
-  const botY = p.topH + PIPE_GAP;
+  const botY = p.topH + p.gap;
   const botH = canvas.height - GROUND_H - botY;
   ctx.fillStyle = grad;
   ctx.fillRect(p.x, botY, PIPE_WIDTH, botH);
@@ -192,43 +206,23 @@ function drawBird() {
   ctx.rotate(bird.rot);
 
   ctx.fillStyle = "#facc15";
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 19, 15, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = "#78350f";
-  ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 0, 19, 15, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = "#78350f"; ctx.stroke();
 
   ctx.fillStyle = "#fef08a";
-  ctx.beginPath();
-  ctx.ellipse(-2, 4, 11, 7, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-2, 4, 11, 7, 0, 0, Math.PI * 2); ctx.fill();
 
   const wingY = Math.sin(bird.wingPhase) * 6;
   ctx.fillStyle = "#fde047";
-  ctx.beginPath();
-  ctx.ellipse(-6, 1 + wingY * 0.4, 10, 6, wingY * 0.08, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(-6, 1 + wingY * 0.4, 10, 6, wingY * 0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
   ctx.fillStyle = "#ffffff";
-  ctx.beginPath();
-  ctx.arc(8, -5, 6, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.beginPath(); ctx.arc(8, -5, 6, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = "#0f172a";
-  ctx.beginPath();
-  ctx.arc(10, -5, 2.6, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.beginPath(); ctx.arc(10, -5, 2.6, 0, Math.PI * 2); ctx.fill();
 
   ctx.fillStyle = "#f97316";
-  ctx.beginPath();
-  ctx.moveTo(16, -2);
-  ctx.lineTo(27, 2);
-  ctx.lineTo(16, 7);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
+  ctx.beginPath(); ctx.moveTo(16, -2); ctx.lineTo(27, 2); ctx.lineTo(16, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
 }
 
@@ -264,12 +258,9 @@ function loop(now) {
   if (state === "playing") {
     bird.vy = Math.min(MAX_FALL, bird.vy + GRAVITY * dt);
     bird.y += bird.vy * dt;
-    bird.rot = Math.max(-0.38, Math.min(0.95, bird.vy * 0.085));
+    bird.rot = Math.max(-0.35, Math.min(0.95, bird.vy * 0.085));
     bird.wingPhase += 0.24 * dt;
     groundX = (groundX + scrollSpeed * dt) % 36;
-
-    const ramp = Math.max(0, score - 8) * 0.028;
-    scrollSpeed = Math.min(3.15, 2.1 + ramp);
 
     const lastPipe = pipes[pipes.length - 1];
     if (lastPipe && lastPipe.x < canvas.width - PIPE_SPACING) {
@@ -282,6 +273,7 @@ function loop(now) {
       if (!p.passed && p.x + PIPE_WIDTH < bird.x) {
         p.passed = true;
         score++;
+        updateDifficulty();
         scoreEl.textContent = score;
         updateStreakDisplay();
         GameSound.pop();
@@ -292,7 +284,7 @@ function loop(now) {
       }
 
       const hitX = bird.x + 12 > p.x && bird.x - 12 < p.x + PIPE_WIDTH;
-      if (hitX && (bird.y - 11 < p.topH || bird.y + 11 > p.topH + PIPE_GAP)) {
+      if (hitX && (bird.y - 11 < p.topH || bird.y + 11 > p.topH + p.gap)) {
         endRun();
       }
     }

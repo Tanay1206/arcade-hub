@@ -3,9 +3,10 @@ window.GameSound = (() => {
   let muted = window.GamePlatform?.storage.get("arcade_muted", false) || false;
   let musicTimer = null;
   let musicPlaying = false;
+  let musicStep = 0;
 
-  // Engine synth state (used by Highway Racer)
   let engineOsc = null;
+  let engineFilter = null;
   let engineGain = null;
 
   function getCtx() {
@@ -68,20 +69,23 @@ window.GameSound = (() => {
     } catch {}
   }
 
-  // Chill Arcade Hub background music (soft pentatonic synth arpeggio)
+  // Single-instance Hub background music (never overlaps or echoes on back navigation)
   function startHubMusic() {
-    if (musicPlaying) return;
+    if (muted || document.hidden) return;
+    stopHubMusic();
     musicPlaying = true;
     const notes = [261.6, 329.6, 392.0, 493.9, 392.0, 329.6, 293.7, 392.0];
-    let step = 0;
     const tick = () => {
-      if (!musicPlaying) return;
-      if (!muted) {
-        tone(notes[step % notes.length], 0.32, "sine", 0.035);
-        if (step % 4 === 0) tone(notes[step % notes.length] / 2, 0.55, "triangle", 0.03);
+      if (!musicPlaying || muted || document.hidden) {
+        stopHubMusic();
+        return;
       }
-      step++;
-      musicTimer = setTimeout(tick, 420);
+      tone(notes[musicStep % notes.length], 0.3, "sine", 0.032);
+      if (musicStep % 4 === 0) {
+        tone(notes[musicStep % notes.length] / 2, 0.5, "triangle", 0.025);
+      }
+      musicStep++;
+      musicTimer = setTimeout(tick, 440);
     };
     tick();
   }
@@ -94,19 +98,28 @@ window.GameSound = (() => {
     }
   }
 
-  // Highway Racer dynamic engine hum
+  // Soft, low-pass filtered engine purr (replaces harsh buzzer)
   function startEngine() {
     if (muted) return;
     stopEngine();
     try {
       const c = getCtx();
       engineOsc = c.createOscillator();
+      engineFilter = c.createBiquadFilter();
       engineGain = c.createGain();
-      engineOsc.type = "sawtooth";
-      engineOsc.frequency.setValueAtTime(55, c.currentTime);
-      engineOsc.frequency.exponentialRampToValueAtTime(95, c.currentTime + 0.35);
-      engineGain.gain.setValueAtTime(0.04, c.currentTime);
-      engineOsc.connect(engineGain);
+
+      engineOsc.type = "triangle";
+      engineOsc.frequency.setValueAtTime(48, c.currentTime);
+      engineOsc.frequency.exponentialRampToValueAtTime(62, c.currentTime + 0.3);
+
+      engineFilter.type = "lowpass";
+      engineFilter.frequency.setValueAtTime(145, c.currentTime);
+
+      engineGain.gain.setValueAtTime(0.001, c.currentTime);
+      engineGain.gain.linearRampToValueAtTime(0.032, c.currentTime + 0.25);
+
+      engineOsc.connect(engineFilter);
+      engineFilter.connect(engineGain);
       engineGain.connect(c.destination);
       engineOsc.start();
     } catch {}
@@ -116,50 +129,69 @@ window.GameSound = (() => {
     if (!engineOsc || muted) return;
     try {
       const c = getCtx();
-      const targetFreq = 75 + Math.min(1, Math.max(0, speedRatio)) * 115;
-      engineOsc.frequency.setTargetAtTime(targetFreq, c.currentTime, 0.08);
+      const clamped = Math.min(1, Math.max(0, speedRatio));
+      engineOsc.frequency.setTargetAtTime(52 + clamped * 44, c.currentTime, 0.12);
+      engineFilter?.frequency.setTargetAtTime(135 + clamped * 95, c.currentTime, 0.12);
     } catch {}
   }
 
   function stopEngine() {
     try {
       if (engineOsc) { engineOsc.stop(); engineOsc.disconnect(); }
+      if (engineFilter) { engineFilter.disconnect(); }
       if (engineGain) { engineGain.disconnect(); }
     } catch {}
     engineOsc = null;
+    engineFilter = null;
     engineGain = null;
   }
+
+  // Automatically kill all ongoing loops when leaving page or switching tabs
+  window.addEventListener("pagehide", () => { stopHubMusic(); stopEngine(); });
+  window.addEventListener("beforeunload", () => { stopHubMusic(); stopEngine(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      stopHubMusic();
+      stopEngine();
+    }
+  });
 
   return {
     isMuted: () => muted,
     toggleMute() {
       muted = !muted;
       window.GamePlatform?.storage.set("arcade_muted", muted);
-      if (muted) stopEngine();
+      if (muted) {
+        stopHubMusic();
+        stopEngine();
+      }
       return muted;
     },
     setMuted(val) {
       muted = Boolean(val);
-      if (muted) stopEngine();
+      if (muted) {
+        stopHubMusic();
+        stopEngine();
+      }
     },
     click: () => tone(520, 0.06, "triangle", 0.12),
     pop: () => tone(680, 0.08, "sine", 0.14),
-    flap: () => tone(310, 0.09, "sine", 0.11, 540),
-    craneRelease: () => tone(420, 0.12, "triangle", 0.11, 210),
-    craneLand: () => tone(135, 0.14, "triangle", 0.2, 68),
-    laneChange: () => tone(260, 0.08, "sine", 0.09, 440),
-    pull: () => tone(190, 0.07, "triangle", 0.16, 320),
+    flap: () => tone(320, 0.08, "sine", 0.1, 500),
+    craneRelease: () => tone(420, 0.11, "triangle", 0.1, 210),
+    craneLand: () => tone(135, 0.14, "triangle", 0.18, 68),
+    laneChange: () => tone(220, 0.07, "sine", 0.07, 340),
+    pull: () => tone(190, 0.07, "triangle", 0.15, 310),
     merge: (val = 4) => {
       const pitch = Math.min(1200, 320 + Math.log2(Math.max(2, val)) * 85);
       tone(pitch, 0.11, "triangle", 0.15, pitch * 1.25);
     },
-    countdown: () => tone(440, 0.12, "sine", 0.15),
+    countdown: () => tone(440, 0.12, "sine", 0.14),
     whistle,
-    go: () => tone(880, 0.14, "triangle", 0.16),
-    fail: () => tone(170, 0.24, "sawtooth", 0.12, 110),
+    go: () => tone(880, 0.14, "triangle", 0.15),
+    fail: () => tone(170, 0.24, "sawtooth", 0.11, 110),
     win() {
       [523, 659, 784, 1046].forEach((f, i) =>
-        setTimeout(() => tone(f, 0.16, "triangle", 0.16), i * 85)
+        setTimeout(() => tone(f, 0.16, "triangle", 0.15), i * 85)
       );
     },
     startHubMusic,
