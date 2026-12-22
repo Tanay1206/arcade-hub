@@ -12,6 +12,20 @@ const dailyDescEl = document.getElementById("daily-desc");
 const dailyCtaEl = document.getElementById("daily-cta");
 
 const THUMBS = {
+  "memory-flip": `
+    <svg viewBox="0 0 280 140" xmlns="http://www.w3.org/2000/svg">
+      <rect width="280" height="140" fill="#0f172a"/>
+      <rect x="44" y="22" width="56" height="96" rx="10" fill="#131c31" stroke="#10b981" stroke-width="2.5"/>
+      <polyline points="56,70 64,70 68,58 72,82 76,65 80,70 88,70" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="112" y="22" width="56" height="96" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+      <circle cx="140" cy="70" r="16" fill="#f97316" stroke="#7c2d12" stroke-width="2"/>
+      <line x1="124" y1="70" x2="156" y2="70" stroke="#7c2d12" stroke-width="2"/>
+      <line x1="140" y1="54" x2="140" y2="86" stroke="#7c2d12" stroke-width="2"/>
+      <rect x="180" y="22" width="56" height="96" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="2.5"/>
+      <circle cx="208" cy="70" r="16" fill="#f97316" stroke="#7c2d12" stroke-width="2"/>
+      <line x1="192" y1="70" x2="224" y2="70" stroke="#7c2d12" stroke-width="2"/>
+      <line x1="208" y1="54" x2="208" y2="86" stroke="#7c2d12" stroke-width="2"/>
+    </svg>`,
   "2048": `
     <svg viewBox="0 0 280 140" xmlns="http://www.w3.org/2000/svg">
       <rect width="280" height="140" fill="#0f172a"/>
@@ -152,6 +166,16 @@ const THUMBS = {
 };
 
 const GAMES = [
+  {
+    id: "memory-flip",
+    title: "Pulse Match",
+    cat: ["solo", "strategy"],
+    tag: "SOLO • MEMORY",
+    url: "games/memory-flip/index.html",
+    bestKey: "arcadepulse_memory_best",
+    bestUnit: "pts",
+    desc: "Memorize the 2D card pairs before they flip to the ArcadePulse crest — grids grow and timers shrink!"
+  },
   {
     id: "2048",
     title: "2048 Neon Merge",
